@@ -2,6 +2,8 @@
 
 Crie calendários gregorianos ilustrados numa aplicação de ambiente de trabalho ou no browser local. Exporte para PDF, tabelas editáveis em Word ou folhas editáveis em Excel.
 
+Usa o [editor no GitHub Pages](https://mcampilho.github.io/calendar-studio/) para criar um calendário diretamente no navegador. A primeira visita descarrega o motor Python e os respetivos pacotes. Os temas personalizados são guardados no navegador e os ficheiros importados são processados localmente. O editor alojado usa fontes DejaVu em substituição das fontes da versão desktop.
+
 ## Começar
 
 No Windows, abra **Open Desktop.cmd** ou **Open in Browser.cmd**. A primeira execução cria um ambiente virtual e instala as dependências. É necessário Python 3.11 ou posterior. A edição web abre em `http://127.0.0.1:8765/` e funciona no seu computador. Mantenha a janela do iniciador aberta enquanto a usa.
@@ -31,7 +33,7 @@ O iniciador de browser também aceita `--port 8766` e `--no-browser`.
 
 ## Temas e modelos
 
-Combine 33 temas com nove modelos, incluindo cartazes anuais, agendas mensais, tiras ilustradas e etiquetas para recortar. Trinta temas incluem ilustrações mensais originais. O [catálogo de arte sazonal](ART-COLLECTIONS.md) lista as 23 novas coleções e a referência de cada mês. Pode importar uma capa e imagens individuais para os meses.
+Combine 33 temas com nove modelos, incluindo cartazes anuais, agendas mensais, tiras ilustradas e etiquetas para recortar. Trinta temas incluem ilustrações mensais originais. O [catálogo de arte sazonal](ART-COLLECTIONS.pt.md) lista as 23 novas coleções e a referência de cada mês. Pode importar uma capa e imagens individuais para os meses.
 
 Em **Editar tema**, escolha a fonte, forma e cores do fundo, títulos, dias, contornos, feriados e dos 12 meses. Aplique as alterações à sessão, grave por cima do tema selecionado ou guarde como um novo tema. As duas edições partilham o ficheiro local `user-themes.json`.
 
@@ -52,3 +54,6 @@ Use uma vírgula ou um ponto e vírgula entre as colunas. Só são importadas da
 
 [English documentation](README.md)
 
+## Licença
+
+Os ficheiros do projeto estão disponíveis sob a [licença MIT](LICENSE). As [fontes DejaVu](browser/fonts/LICENSE_DEJAVU) incluídas têm licença própria.

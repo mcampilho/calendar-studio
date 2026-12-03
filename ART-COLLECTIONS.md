@@ -1,51 +1,56 @@
-# Coleções de arte sazonal
+# Seasonal art collections
 
-As 23 coleções desta série usam 12 cenas originais, de janeiro a dezembro.
-A sequência segue as estações do hemisfério norte e parte de paisagens e
-cenas do quotidiano de Portugal. Cada técnica, movimento ou tradição
-reinterpreta esses motivos no seu próprio vocabulário visual.
+[Português](ART-COLLECTIONS.pt.md)
 
-| Mês | Cena | Referência visual ou sazonal |
+These 23 collections share 12 original scenes, one for each month. The sequence follows the Northern Hemisphere seasons and draws on landscapes and everyday life in Portugal. Each technique, movement or tradition interprets the motifs in its own visual style.
+
+| Month | Scene | Visual or seasonal reference |
 | --- | --- | --- |
-| Janeiro | Aldeia de pedra na serra, com neve ao amanhecer | [Serra da Estrela no inverno — VisitPortugal](https://www.visitportugal.com/pt-pt/destinos/centro-de-portugal/73759) |
-| Fevereiro | Amendoeiras em flor num vale com neblina | [Amendoeiras do Douro — Discover Douro](https://discoverdouro.pt/en/amendoeiras-em-flor-en) |
-| Março | Aguaceiro e guarda-chuvas à beira-rio | [*Paris Street; Rainy Day*, de Caillebotte — Art Institute of Chicago](https://archive.artic.edu/500ways/artwork/20684) |
-| Abril | Caminho entre pomares floridos, com andorinhas | [*The Pink Orchard*, de Van Gogh — Van Gogh Museum](https://www.vangoghmuseum.nl/en/collection/s0026V1962?v=1) |
-| Maio | Esplanada numa rua ladeada por jacarandás | [Jacarandás em Lisboa — Visit Lisboa](https://www.visitlisboa.eu-west-1.elasticbeanstalk.com/en/articles/jacarandas-the-purple-lisbon) |
-| Junho | Praça de uma vila iluminada por lanternas de festa | [Festas dos Santos Populares — VisitPortugal](https://www.visitportugal.com/en/destinos/lisboa-regi%C3%A3o/210955) |
-| Julho | Praia atlântica com guarda-sóis às riscas | [Praias da Costa Vicentina — VisitPortugal](https://www.visitportugal.com/en/content/vicentina-coast) |
-| Agosto | Piquenique num campo dourado com girassóis | [*Garden of a Bathhouse*, de Van Gogh — Van Gogh Museum](https://www.vangoghmuseum.nl/en/japanese-prints/collection/d0175V1962) |
-| Setembro | Vindima numa vinha em socalcos | [Vindimas no Douro — Discover Douro](https://discoverdouro.pt/en/vindimas-no-douro-en) |
-| Outubro | Caminho de bosque com folhas acobreadas e cogumelos | [*Populierenlaan in de herfst*, de Van Gogh — Van Gogh Museum](https://www.vangoghmuseum.nl/nl/japanse-prenten/collectie/s0141M1977) |
-| Novembro | Castanhas assadas numa rua de mercado à chuva | [Festa da Castanha de Marvão — VisitPortugal](https://www.visitportugal.com/de/node/522061) |
-| Dezembro | Janela iluminada com velas e ramos verdes ao anoitecer | [*Windows in the West*, de Avril Paton — Glasgow Museums](https://shop.glasgowlife.org.uk/products/avril-paton-windows-in-the-west-small-mounted-print) |
+| January | Snowy mountain village at dawn | [Serra da Estrela in winter — VisitPortugal](https://www.visitportugal.com/pt-pt/destinos/centro-de-portugal/73759) |
+| February | Almond trees in bloom in a misty valley | [Douro almond blossoms — Discover Douro](https://discoverdouro.pt/en/amendoeiras-em-flor-en) |
+| March | A riverside shower with umbrellas | [*Paris Street; Rainy Day* by Caillebotte — Art Institute of Chicago](https://archive.artic.edu/500ways/artwork/20684) |
+| April | A path through blossoming orchards with swallows | [*The Pink Orchard* by Van Gogh — Van Gogh Museum](https://www.vangoghmuseum.nl/en/collection/s0026V1962?v=1) |
+| May | An outdoor café on a jacaranda-lined street | [Jacarandas in Lisbon — Visit Lisboa](https://www.visitlisboa.eu-west-1.elasticbeanstalk.com/en/articles/jacarandas-the-purple-lisbon) |
+| June | A village square lit by festival lanterns | [Popular Saints festivals — VisitPortugal](https://www.visitportugal.com/en/destinos/lisboa-regi%C3%A3o/210955) |
+| July | An Atlantic beach with striped parasols | [Costa Vicentina beaches — VisitPortugal](https://www.visitportugal.com/en/content/vicentina-coast) |
+| August | A picnic in a golden sunflower field | [*Garden of a Bathhouse* by Van Gogh — Van Gogh Museum](https://www.vangoghmuseum.nl/en/japanese-prints/collection/d0175V1962) |
+| September | Grape harvest in a terraced vineyard | [Douro grape harvest — Discover Douro](https://discoverdouro.pt/en/vindimas-no-douro-en) |
+| October | A woodland path with copper leaves and mushrooms | [*Poplar Avenue in Autumn* by Van Gogh — Van Gogh Museum](https://www.vangoghmuseum.nl/nl/japanse-prenten/collectie/s0141M1977) |
+| November | Roasting chestnuts on a rainy market street | [Marvão Chestnut Festival — VisitPortugal](https://www.visitportugal.com/de/node/522061) |
+| December | A candlelit window with evergreen branches at dusk | [*Windows in the West* by Avril Paton — Glasgow Museums](https://shop.glasgowlife.org.uk/products/avril-paton-windows-in-the-west-small-mounted-print) |
 
-As referências ajudam a contextualizar os motivos. As imagens dos calendários são composições originais. A [cronologia do Metropolitan Museum of Art](https://www.metmuseum.org/met-publications/heilbrunn-timeline-of-art-history) reúne contextos históricos e geográficos das tradições artísticas.
+The references provide context for the motifs. The calendar illustrations use original compositions. The [Metropolitan Museum of Art timeline](https://www.metmuseum.org/met-publications/heilbrunn-timeline-of-art-history) covers the historical and geographic context of the artistic traditions.
 
-## Coleções
+## Illustration generation
 
-| Tema | Pasta |
+**OpenAI — ChatGPT** generated all 276 illustrations in these 23 collections using OpenAI's built-in image generation tool (`image_gen`). The tool did not report the exact underlying model identifier.
+
+Each collection was generated as a four-by-three grid with one scene per month in calendar order. The same twelve seasonal motifs were paired with style-specific directions for materials, composition and visual treatment. The resulting grids were visually reviewed and split into twelve monthly files per collection.
+
+## Collections
+
+| Theme | Folder |
 | --- | --- |
-| Arte clássica | `classical-art` |
-| Arte abstrata | `abstract-art` |
-| Pintura a óleo | `oil-painting` |
-| Lápis de pastel | `pastel-pencil` |
-| Desenho a carvão | `charcoal-drawing` |
-| Arte barroca | `baroque-art` |
-| Surrealismo | `surrealism` |
-| Vitrais | `stained-glass` |
-| Romantismo | `romanticism` |
-| Arte e arquitetura rococó | `rococo` |
-| Arte e arquitetura Bauhaus | `bauhaus` |
-| Arte pop | `pop-art` |
-| Arte em mosaico | `mosaic-art` |
-| Arte chinesa | `chinese-art` |
-| Arte japonesa | `japanese-art` |
-| Arte islâmica | `islamic-art` |
-| Impressionismo | `impressionism` |
-| Arte do graffiti | `graffiti-art` |
-| Arte popular | `folk-art` |
-| Expressionismo | `expressionism` |
-| Cubismo | `cubism` |
-| Arte nova | `art-nouveau` |
-| Arte e arquitetura Art Déco | `art-deco` |
+| Classical art | `classical-art` |
+| Abstract art | `abstract-art` |
+| Oil painting | `oil-painting` |
+| Pastel pencil | `pastel-pencil` |
+| Charcoal drawing | `charcoal-drawing` |
+| Baroque art | `baroque-art` |
+| Surrealism | `surrealism` |
+| Stained glass | `stained-glass` |
+| Romanticism | `romanticism` |
+| Rococo art and architecture | `rococo` |
+| Bauhaus art and architecture | `bauhaus` |
+| Pop art | `pop-art` |
+| Mosaic art | `mosaic-art` |
+| Chinese art | `chinese-art` |
+| Japanese art | `japanese-art` |
+| Islamic art | `islamic-art` |
+| Impressionism | `impressionism` |
+| Graffiti art | `graffiti-art` |
+| Folk art | `folk-art` |
+| Expressionism | `expressionism` |
+| Cubism | `cubism` |
+| Art Nouveau | `art-nouveau` |
+| Art Deco art and architecture | `art-deco` |

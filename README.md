@@ -2,6 +2,8 @@
 
 Create illustrated Gregorian calendars with a desktop or local browser interface. Export to PDF, editable Word tables, or editable Excel workbooks.
 
+Use the [GitHub Pages editor](https://mcampilho.github.io/calendar-studio/) to create a calendar directly in your browser. The first visit downloads the Python runtime and its packages. Theme changes are saved in your browser, and imported files are processed there. The hosted editor substitutes DejaVu fonts for the desktop typefaces.
+
 ## Quick start
 
 On Windows, double-click **Open Desktop.cmd** or **Open in Browser.cmd**. The first run creates a virtual environment and installs the dependencies. Python 3.11 or later is required. The browser edition opens on `http://127.0.0.1:8765/` and runs on your computer. Keep its launcher window open while you use it.
@@ -52,3 +54,6 @@ Use a comma or semicolon as the delimiter. Rows from other years are ignored. If
 
 [Portuguese documentation](README.pt.md)
 
+## License
+
+Project files are available under the [MIT License](LICENSE). The bundled [DejaVu fonts](browser/fonts/LICENSE_DEJAVU) carry their own license.
