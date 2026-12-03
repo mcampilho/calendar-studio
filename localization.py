@@ -1,0 +1,109 @@
+import ctypes
+import locale
+import os
+
+LANGUAGE_CODES = dict(zip(("pt","en","es","fr","de","it"),
+                          ("Português","English","Español","Français","Deutsch","Italiano")))
+
+_ROWS = """
+Estúdio de Calendários|calendar-studio|calendar-studio|calendar-studio|calendar-studio|calendar-studio
+Ponto de foco|Focal point|Punto focal|Point focal|Fokuspunkt|Punto focale
+Clique na parte da imagem que quer manter visível.|Click the part of the image you want to keep visible.|Haz clic en la parte de la imagen que quieres mantener visible.|Cliquez sur la partie de l’image à garder visible.|Klicken Sie auf den Bildbereich, der sichtbar bleiben soll.|Fai clic sulla parte dell’immagine da mantenere visibile.
+Repor foco|Reset focus|Restablecer foco|Réinitialiser le point focal|Fokus zurücksetzen|Ripristina punto focale
+Sem imagem para ajustar.|No image to adjust.|No hay imagen para ajustar.|Aucune image à ajuster.|Kein Bild zum Anpassen.|Nessuna immagine da regolare.
+Modo claro|Light mode|Modo claro|Mode clair|Heller Modus|Modalità chiara
+Modo escuro|Dark mode|Modo oscuro|Mode sombre|Dunkler Modus|Modalità scura
+Ano|Year|Año|Année|Jahr|Anno
+Idioma|Language|Idioma|Langue|Sprache|Lingua
+País ou território|Country or territory|País o territorio|Pays ou territoire|Land oder Gebiet|Paese o territorio
+Região|Region|Región|Région|Region|Regione
+Modelo|Layout|Diseño|Mise en page|Layout|Layout
+Tema|Theme|Tema|Thème|Thema|Tema
+Papel|Paper|Papel|Papier|Papier|Carta
+Primeiro dia|Week starts on|Inicio de semana|Début de semaine|Wochenbeginn|Inizio settimana
+Orientação|Orientation|Orientación|Orientation|Ausrichtung|Orientamento
+Título personalizado|Custom title|Título personalizado|Titre personnalisé|Eigener Titel|Titolo personalizzato
+Incluir dias de substituição|Include substitute days|Incluir festivos trasladados|Inclure les jours de remplacement|Ersatzfeiertage einbeziehen|Includi festività sostitutive
+Imagem de capa…|Cover image…|Imagen de portada…|Image de couverture…|Titelbild…|Immagine di copertina…
+Imagens dos meses…|Month images…|Imágenes de los meses…|Images des mois…|Monatsbilder…|Immagini dei mesi…
+Feriados CSV…|Holidays CSV…|Festivos CSV…|Jours fériés CSV…|Feiertage CSV…|Festività CSV…
+Limpar importações|Clear imported files|Quitar archivos importados|Effacer les fichiers importés|Importierte Dateien entfernen|Rimuovi file importati
+Tipo de ficheiro|File type|Tipo de archivo|Type de fichier|Dateityp|Tipo di file
+Exportar calendário…|Export calendar…|Exportar calendario…|Exporter le calendrier…|Kalender exportieren…|Esporta calendario…
+Pré-visualização|Preview|Vista previa|Aperçu|Vorschau|Anteprima
+Composições prontas|Presets|Preajustes|Préréglages|Vorlagen|Preimpostazioni
+Escolher composição…|Choose a preset…|Elegir un preajuste…|Choisir un préréglage…|Vorlage auswählen…|Scegli una preimpostazione…
+Editar tema…|Edit theme…|Editar tema…|Modifier le thème…|Thema bearbeiten…|Modifica tema…
+Fonte|Typeface|Tipografía|Police|Schriftart|Carattere
+Forma dos meses|Month shape|Forma de los meses|Forme des mois|Monatsform|Forma dei mesi
+Fundo da página|Page background|Fondo de página|Fond de page|Seitenhintergrund|Sfondo pagina
+Texto dos dias|Date text|Texto de fechas|Texte des dates|Datumstext|Testo delle date
+Título do calendário|Calendar title|Título del calendario|Titre du calendrier|Kalendertitel|Titolo del calendario
+Títulos dos meses|Month titles|Títulos de los meses|Titres des mois|Monatstitel|Titoli dei mesi
+Contorno|Outline|Contorno|Contour|Kontur|Contorno
+Feriados|Holidays|Festivos|Jours fériés|Feiertage|Festività
+Cor do mês|Month colour|Color del mes|Couleur du mois|Monatsfarbe|Colore del mese
+Aplicar|Apply|Aplicar|Appliquer|Anwenden|Applica
+Guardar no tema|Save to theme|Guardar en el tema|Enregistrer dans le thème|Im Thema speichern|Salva nel tema
+Guardar como novo…|Save as new…|Guardar como nuevo…|Enregistrer sous…|Als neues Thema speichern…|Salva come nuovo…
+Nome do tema|Theme name|Nombre del tema|Nom du thème|Name des Themas|Nome del tema
+Fechar|Close|Cerrar|Fermer|Schließen|Chiudi
+Escolher…|Choose…|Elegir…|Choisir…|Auswählen…|Scegli…
+Retirar|Remove|Quitar|Retirer|Entfernen|Rimuovi
+Imagens dos meses|Month images|Imágenes de los meses|Images des mois|Monatsbilder|Immagini dei mesi
+Dados do calendário|Calendar settings|Datos del calendario|Paramètres du calendrier|Kalendereinstellungen|Impostazioni calendario
+Exportação|Export|Exportación|Exportation|Export|Esportazione
+A exportar…|Exporting…|Exportando…|Exportation…|Wird exportiert…|Esportazione…
+Exportação concluída|Export complete|Exportación completada|Exportation terminée|Export abgeschlossen|Esportazione completata
+Abrir o ficheiro?|Open the file?|¿Abrir el archivo?|Ouvrir le fichier ?|Datei öffnen?|Aprire il file?
+Abrir ficheiro|Open file|Abrir archivo|Ouvrir le fichier|Datei öffnen|Apri file
+Introduza um ano entre 1 e 9999.|Enter a year from 1 to 9999.|Introduce un año de 1 a 9999.|Saisissez une année de 1 à 9999.|Geben Sie ein Jahr von 1 bis 9999 ein.|Inserisci un anno da 1 a 9999.
+Datas assinaladas no ano|Marked dates in the year|Fechas marcadas en el año|Dates signalées dans l’année|Markierte Tage im Jahr|Date evidenziate nell’anno
+Segunda|Monday|Lunes|Lundi|Montag|Lunedì
+Domingo|Sunday|Domingo|Dimanche|Sonntag|Domenica
+Vertical|Portrait|Vertical|Portrait|Hochformat|Verticale
+Horizontal|Landscape|Horizontal|Paysage|Querformat|Orizzontale
+Anual · 3 colunas|Year · 3 columns|Anual · 3 columnas|Annuel · 3 colonnes|Jahr · 3 Spalten|Annuale · 3 colonne
+Anual · 4 colunas|Year · 4 columns|Anual · 4 columnas|Annuel · 4 colonnes|Jahr · 4 Spalten|Annuale · 4 colonne
+Trimestral|Quarterly|Trimestral|Trimestriel|Quartal|Trimestrale
+Mensal|Monthly|Mensual|Mensuel|Monat|Mensile
+Cartões para recortar|Cut-out cards|Tarjetas recortables|Cartes à découper|Karten zum Ausschneiden|Schede da ritagliare
+Cartaz com capa|Cover poster|Póster con portada|Affiche avec couverture|Poster mit Titelbild|Poster con copertina
+Tiras ilustradas|Illustrated strips|Tiras ilustradas|Bandes illustrées|Illustrierte Streifen|Strisce illustrate
+Etiquetas ilustradas|Illustrated tags|Etiquetas ilustradas|Étiquettes illustrées|Illustrierte Anhänger|Etichette illustrate
+Moldura fotográfica|Photo frame|Marco fotográfico|Cadre photo|Fotorahmen|Cornice fotografica
+Arredondado|Rounded|Redondeado|Arrondi|Abgerundet|Arrotondato
+Retângulo|Rectangle|Rectángulo|Rectangle|Rechteck|Rettangolo
+Linha dupla|Double line|Línea doble|Double ligne|Doppellinie|Linea doppia
+Linha grossa|Thick line|Línea gruesa|Trait épais|Dicke Linie|Linea spessa
+Círculo|Circle|Círculo|Cercle|Kreis|Cerchio
+Hexágono|Hexagon|Hexágono|Hexagone|Sechseck|Esagono
+Página de banda desenhada|Comic book page|Página de cómic|Page de bande dessinée|Comicseite|Pagina a fumetti
+Cartaz de cinema|Movie poster|Cartel de cine|Affiche de cinéma|Filmplakat|Locandina cinematografica
+Etiquetas de plasticina|Clay animation tags|Etiquetas de plastilina|Étiquettes en pâte à modeler|Knetfiguren-Anhänger|Etichette in plastilina
+Anuário de desenhos animados|Cartoon yearbook|Anuario de dibujos animados|Calendrier de dessins animés|Zeichentrick-Jahreskalender|Calendario di cartoni animati
+Moldura de conto de fadas|Fairy tale frame|Marco de cuento de hadas|Cadre de conte de fées|Märchenrahmen|Cornice fiabesca
+Herbário mensal|Monthly herbarium|Herbario mensual|Herbier mensuel|Monatliches Herbarium|Erbario mensile
+Calendário do bosque|Woodland calendar|Calendario del bosque|Calendrier de la forêt|Waldkalender|Calendario del bosco
+Sem cobertura automática. Pode importar os feriados por CSV.|No automatic coverage. Import holidays as CSV.|Sin cobertura automática. Importa los festivos por CSV.|Aucune couverture automatique. Importez les jours fériés par CSV.|Keine automatische Abdeckung. Feiertage per CSV importieren.|Copertura automatica assente. Importa le festività da CSV.
+Sem feriados automáticos disponíveis para este ano.|No automatic holidays available for this year.|No hay festivos automáticos para este año.|Aucun jour férié automatique pour cette année.|Keine automatischen Feiertage für dieses Jahr verfügbar.|Nessuna festività automatica disponibile per quest’anno.
+A biblioteca não conseguiu calcular os feriados deste ano.|The library could not calculate holidays for this year.|La biblioteca no pudo calcular los festivos de este año.|La bibliothèque n’a pas pu calculer les jours fériés de cette année.|Die Bibliothek konnte die Feiertage dieses Jahres nicht berechnen.|La libreria non ha potuto calcolare le festività dell’anno.
+"""
+TABLE = {parts[0]: parts for line in _ROWS.strip().splitlines() if (parts := line.split("|"))}
+
+
+def ui_code(value=None):
+    if value is None:
+        value = next((os.environ[k] for k in ("LC_ALL", "LC_MESSAGES", "LANG")
+                      if os.environ.get(k)), None)
+        if os.name == "nt" and not value:
+            value = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+        if not value:
+            value = locale.getlocale()[0]
+    prefix = (value or "en").replace("-", "_").split("_")[0].lower()
+    return prefix if prefix in LANGUAGE_CODES else "en"
+
+
+def translate(code, text):
+    return TABLE[text][list(LANGUAGE_CODES).index(code)] if text in TABLE else text
+

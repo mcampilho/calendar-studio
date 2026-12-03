@@ -1,0 +1,54 @@
+# calendar-studio
+
+Crie calendários gregorianos ilustrados numa aplicação de ambiente de trabalho ou no browser local. Exporte para PDF, tabelas editáveis em Word ou folhas editáveis em Excel.
+
+## Começar
+
+No Windows, abra **Open Desktop.cmd** ou **Open in Browser.cmd**. A primeira execução cria um ambiente virtual e instala as dependências. É necessário Python 3.11 ou posterior. A edição web abre em `http://127.0.0.1:8765/` e funciona no seu computador. Mantenha a janela do iniciador aberta enquanto a usa.
+
+No Windows ou Linux, instale os requisitos num ambiente virtual e execute:
+
+```sh
+python -m pip install -r requirements.txt
+python calendar_studio.py
+python web_studio.py
+```
+
+A edição de ambiente de trabalho também precisa de Tkinter. Em várias distribuições Linux, está disponível no pacote `python3-tk`.
+
+## Idioma e aparência
+
+```sh
+python calendar_studio.py --ui-language pt-PT --appearance dark
+python web_studio.py --ui-language en --appearance light
+```
+
+As duas interfaces estão disponíveis em português, inglês, espanhol, francês, alemão e italiano. Por omissão, a aplicação usa o idioma do sistema, com inglês como alternativa para idiomas fora da lista. O idioma do calendário é uma escolha independente.
+
+A aparência predefinida é `system`. A edição de ambiente de trabalho lê a preferência de aplicações do Windows ou a definição do ambiente Linux quando disponível. A edição web segue a preferência de sistema comunicada pelo browser. Use o botão com a lua ou o sol para alternar durante a sessão. As opções são `system`, `light` e `dark`. A aparência da interface preserva as cores escolhidas no tema do calendário.
+
+O iniciador de browser também aceita `--port 8766` e `--no-browser`.
+
+## Temas e modelos
+
+Combine 33 temas com nove modelos, incluindo cartazes anuais, agendas mensais, tiras ilustradas e etiquetas para recortar. Trinta temas incluem ilustrações mensais originais. O [catálogo de arte sazonal](ART-COLLECTIONS.md) lista as 23 novas coleções e a referência de cada mês. Pode importar uma capa e imagens individuais para os meses.
+
+Em **Editar tema**, escolha a fonte, forma e cores do fundo, títulos, dias, contornos, feriados e dos 12 meses. Aplique as alterações à sessão, grave por cima do tema selecionado ou guarde como um novo tema. As duas edições partilham o ficheiro local `user-themes.json`.
+
+A pré-visualização e o PDF recortam as imagens pelo contorno superior dos círculos e dos hexágonos. Word e Excel usam grelhas retangulares para manter as datas editáveis.
+
+Use **Ponto de foco** para escolher a capa ou um mês e clicar no motivo que quer manter visível. Funciona nas ilustrações incluídas e nas imagens importadas. O ponto escolhido é usado na pré-visualização e nas exportações da sessão. **Repor foco** volta ao recorte original.
+
+## Feriados e CSV
+
+O calendário gregoriano proléptico aceita anos de 1 a 9999. A cobertura automática dos feriados depende do país, região e ano na biblioteca [python-holidays](https://holidays.readthedocs.io/). Importe um CSV em UTF-8 para acrescentar feriados locais ou substituir o nome de uma data.
+
+```csv
+data;nome
+2027-06-13;Santo António — Lisboa
+```
+
+Use uma vírgula ou um ponto e vírgula entre as colunas. Só são importadas datas do ano escolhido. Em caso de repetição, prevalece a última linha.
+
+[English documentation](README.md)
+

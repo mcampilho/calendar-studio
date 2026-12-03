@@ -1,0 +1,525 @@
+import argparse
+import os
+import queue
+import threading
+import tkinter as tk
+from datetime import date
+from pathlib import Path
+from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
+
+from PIL import Image, ImageOps, ImageTk
+
+from appearance import APPEARANCES, system_appearance
+from exporters import EXPORTERS, export
+from calendar_model import Design, LANG, LAYOUT, PAPER, THEMES, countries, read_holidays, render, supported, theme_names, theme_settings, default_focus
+from localization import LANGUAGE_CODES, translate, ui_code
+from theme_store import SHAPES, FONTS, save_theme
+
+IMAGES = [("Imagens", "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff")]
+UI_PALETTES = {
+    "light": dict(surface="#F5F3EE", ink="#263E34", field="#FFFFFF", button="#E9EEE6",
+                  active="#D8E4DA", stage="#DFE3DC", border="#A7B8AC", muted="#64736B"),
+    "dark": dict(surface="#1B2521", ink="#E4EFE8", field="#25332D", button="#34463B",
+                 active="#415B4C", stage="#101914", border="#5B7667", muted="#A5B9AC"),
+}
+PRESETS = {
+    "Página de banda desenhada": ("Banda desenhada", "Tiras ilustradas"),
+    "Cartaz de cinema": ("Cinema de aventura", "Cartaz com capa"),
+    "Etiquetas de plasticina": ("Animação em plasticina", "Etiquetas ilustradas"),
+    "Anuário de desenhos animados": ("Desenhos animados retro", "Anual · 4 colunas"),
+    "Moldura de conto de fadas": ("Contos fantásticos", "Moldura fotográfica"),
+    "Herbário mensal": ("Herbário", "Mensal"),
+    "Calendário do bosque": ("Bosque", "Anual · 3 colunas"),
+}
+
+
+class Studio:
+    def __init__(self, window, language=None, appearance="system"):
+        self.language = ui_code(language)
+        self.t = lambda text: translate(self.language, text)
+        self.override = None
+        self.layout_labels = {self.t(key): key for key in LAYOUT}
+        self.window = window
+        self.appearance = system_appearance() if appearance == "system" else appearance
+        self.catalog = countries(self.language)
+        self.page = 0
+        self.photos = {}
+        self.focus = {}
+        self.cover = ""
+        self.csv = ""
+        self.pending = None
+        self.result = queue.Queue()
+        self.window.title("calendar-studio")
+        self.window.geometry("1130x820")
+        self.window.minsize(890, 690)
+        self.ui_style = ttk.Style(window)
+        self.ui_style.theme_use("clam")
+        self.ui_style.configure("TButton", padding=(8, 5))
+        self.ui_style.configure("Primary.TButton", background="#315643", foreground="white",
+                                font=("Segoe UI", 10, "bold"), padding=(8, 9))
+        self.window.columnconfigure(1, weight=1)
+        self.window.rowconfigure(0, weight=1)
+
+        controls = ttk.Frame(window, padding=(22, 16))
+        controls.grid(row=0, column=0, sticky="ns")
+        controls.columnconfigure(0, weight=2, minsize=192)
+        controls.columnconfigure(1, weight=1)
+        ttk.Label(controls, text=self.t("Estúdio de Calendários"), font=("Georgia", 17)).grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 13))
+        self.year = self.field(controls, "Ano", 1, 0, default=str(min(date.today().year + 1, 9999)))
+        self.lang = self.field(controls, "Idioma", 1, 1, LANG, LANGUAGE_CODES[self.language])
+        portugal = next(label for label, code in self.catalog.items() if code == "PT")
+        self.country = self.field(controls, "País ou território", 3, 0, self.catalog, portugal, span=2)
+        self.region = self.field(controls, "Região", 5, 0, [""], "", span=2)
+        self.region_box = self.last_box
+        self.layout = self.field(controls, "Modelo", 7, 0, self.layout_labels, next(iter(self.layout_labels)), span=2)
+        self.theme = self.field(controls, "Tema", 9, 0, theme_names(), "Bosque")
+        self.theme_box = self.last_box
+        self.theme.trace_add("write", self.reset_override)
+        self.paper = self.field(controls, "Papel", 9, 1, PAPER, "A4")
+        self.first = self.field(controls, "Primeiro dia", 11, 0, [self.t("Segunda"), self.t("Domingo")], self.t("Segunda"))
+        self.orientation = self.field(controls, "Orientação", 11, 1, [self.t("Vertical"), self.t("Horizontal")], self.t("Vertical"))
+        self.title = self.field(controls, "Título personalizado", 13, 0, default="", span=2)
+        self.observed = tk.BooleanVar(value=True)
+        ttk.Checkbutton(controls, text=self.t("Incluir dias de substituição"), variable=self.observed,
+                        command=self.schedule).grid(row=15, columnspan=2, sticky="w", pady=(6, 8))
+        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=16, column=0, sticky="ew")
+        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=16, column=1, sticky="ew")
+        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=17, column=0, sticky="ew", pady=(5, 0))
+        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=17, column=1, sticky="ew", pady=(5, 0))
+        self.imports = ttk.Label(controls, text="", wraplength=286, font=("Segoe UI", 9))
+        self.imports.grid(row=18, columnspan=2, sticky="w", pady=(4, 3))
+        self.kind = self.field(controls, "Tipo de ficheiro", 19, 0, EXPORTERS, "PDF", span=2)
+        self.export_button = ttk.Button(controls, text=self.t("Exportar calendário…"),
+                                        style="Primary.TButton", command=self.save)
+        self.export_button.grid(row=22, columnspan=2, sticky="ew", pady=(5, 0))
+        ttk.Button(controls, text=self.t("Editar tema…"), command=self.edit_theme).grid(
+            row=21, column=0, sticky="ew", pady=(8, 0))
+        ttk.Button(controls, text=self.t("Ponto de foco"), command=self.edit_focus).grid(
+            row=21, column=1, sticky="ew", pady=(8, 0))
+
+        preview = ttk.Frame(window, padding=(4, 16, 18, 12))
+        preview.grid(row=0, column=1, sticky="nsew")
+        preview.rowconfigure(1, weight=1)
+        preview.columnconfigure(0, weight=1)
+        toolbar = ttk.Frame(preview)
+        toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 9))
+        self.mode_button = ttk.Button(toolbar, width=3, command=self.toggle_appearance)
+        self.mode_button.pack(side="right", padx=(8, 0))
+        ttk.Label(toolbar, text=self.t("Pré-visualização"), font=("Georgia", 15)).pack(side="left")
+        self.next = ttk.Button(toolbar, text="›", width=3, command=lambda: self.move(1))
+        self.next.pack(side="right")
+        self.counter = ttk.Label(toolbar, text="")
+        self.counter.pack(side="right", padx=12)
+        self.previous = ttk.Button(toolbar, text="‹", width=3, command=lambda: self.move(-1))
+        self.previous.pack(side="right")
+        presets = ttk.Frame(preview)
+        presets.grid(row=1, column=0, sticky="ew", pady=(0, 9))
+        ttk.Label(presets, text=self.t("Composições prontas")).pack(side="left", padx=(0, 10))
+        self.presets = {self.t(key): value for key, value in PRESETS.items()}
+        self.preset = ttk.Combobox(presets, values=list(self.presets), state="readonly", width=31)
+        self.preset.pack(side="left", fill="x", expand=True)
+        self.preset.set(self.t("Escolher composição…"))
+        self.preset.bind("<<ComboboxSelected>>", self.apply_preset)
+        preview.rowconfigure(1, weight=0)
+        preview.rowconfigure(2, weight=1)
+        self.canvas = tk.Canvas(preview, highlightthickness=0)
+        self.canvas.grid(row=2, column=0, sticky="nsew")
+        self.canvas.bind("<Configure>", self.schedule)
+        self.status = ttk.Label(preview, wraplength=540, text="")
+        self.status.grid(row=3, column=0, sticky="w", pady=(8, 0))
+        self.country.trace_add("write", self.rebuild_regions)
+        self.rebuild_regions()
+        self.clear()
+        self.apply_appearance()
+        self.poll = self.window.after(100, self.check_result)
+        self.window.protocol("WM_DELETE_WINDOW", self.close)
+
+    def toggle_appearance(self):
+        self.appearance = "dark" if self.appearance == "light" else "light"
+        self.apply_appearance()
+
+    def apply_appearance(self):
+        palette = UI_PALETTES[self.appearance]
+        surface, ink, field = (palette[key] for key in ("surface", "ink", "field"))
+        style = self.ui_style
+        self.window.configure(bg=surface)
+        self.window.option_add("*TCombobox*Listbox.background", field)
+        self.window.option_add("*TCombobox*Listbox.foreground", ink)
+        self.window.option_add("*TCombobox*Listbox.selectBackground", palette["active"])
+        self.window.option_add("*TCombobox*Listbox.selectForeground", ink)
+        style.configure("TFrame", background=surface)
+        for name in ("TLabel", "TCheckbutton"):
+            style.configure(name, background=surface, foreground=ink)
+        style.map("TCheckbutton", background=[("active", surface)],
+                  indicatorbackground=[("selected", "#5C9375"), ("!selected", field)])
+        style.configure("TButton", background=palette["button"], foreground=ink,
+                        bordercolor=palette["border"], lightcolor=palette["button"],
+                        darkcolor=palette["button"])
+        style.map("TButton", background=[("active", palette["active"])],
+                  foreground=[("disabled", palette["muted"])])
+        style.map("Primary.TButton", background=[("active", "#427158"), ("disabled", palette["muted"])])
+        for name in ("TEntry", "TCombobox"):
+            style.configure(name, fieldbackground=field, background=palette["button"],
+                            foreground=ink, insertcolor=ink, arrowcolor=ink, bordercolor=palette["border"],
+                            lightcolor=field, darkcolor=field)
+            style.map(name, fieldbackground=[("readonly", field)], foreground=[("readonly", ink)],
+                      selectbackground=[("readonly", field)], selectforeground=[("readonly", ink)])
+        self.canvas.configure(bg=palette["stage"])
+        dark = self.appearance == "dark"
+        label = self.t("Modo claro" if dark else "Modo escuro")
+        self.mode_button.configure(text="☀" if dark else "☾")
+        self.mode_button.bind("<Enter>", lambda _: self.status.configure(text=label))
+        self.mode_button.bind("<Leave>", self.schedule)
+
+    def field(self, parent, label, row, col, choices=None, default="", span=1):
+        ttk.Label(parent, text=self.t(label)).grid(row=row, column=col, columnspan=span,
+                                         sticky="w", padx=3, pady=(5, 1))
+        variable = tk.StringVar(value=default)
+        if choices is None:
+            box = ttk.Entry(parent, textvariable=variable, width=16)
+        else:
+            box = ttk.Combobox(parent, textvariable=variable, values=list(choices),
+                               state="readonly", width=15)
+        box.grid(row=row + 1, column=col, columnspan=span, sticky="ew", padx=3, ipady=2)
+        variable.trace_add("write", self.schedule)
+        self.last_box = box
+        return variable
+
+    def rebuild_regions(self, *_):
+        self.region_box.configure(values=["", *supported().get(self.catalog[self.country.get()], [])])
+        self.region.set("")
+
+    def design(self):
+        try:
+            year = int(self.year.get())
+            if not 1 <= year <= 9999:
+                raise ValueError()
+        except ValueError as exc:
+            raise ValueError(self.t("Introduza um ano entre 1 e 9999.")) from exc
+        country = self.country.get()
+        region = self.region.get()
+        dates, notice = read_holidays(year, self.catalog[country], region, self.lang.get(),
+                                      self.observed.get(), self.csv)
+        return Design(year, country + (f" · {region}" if region else ""), self.lang.get(),
+                      6 if self.first.get() == self.t("Domingo") else 0, self.layout_labels[self.layout.get()], self.theme.get(),
+                      self.paper.get(), self.orientation.get() == self.t("Horizontal"), self.title.get().strip(),
+                      self.cover, self.photos.copy(), dates, self.t(notice), self.override, self.focus.copy())
+
+    def schedule(self, *_):
+        if self.pending is not None:
+            self.window.after_cancel(self.pending)
+        self.pending = self.window.after(140, self.refresh)
+
+    def refresh(self):
+        self.pending = None
+        self.canvas.delete("all")
+        try:
+            design = self.design()
+            self.page = min(self.page, len(design.groups) - 1)
+            cw, ch = self.canvas.winfo_width(), self.canvas.winfo_height()
+            w, h = design.dimensions
+            width = max(120, min(cw - 30, round((ch - 26) * w / h)))
+            preview = render(design, self.page, width)
+            self.preview_image = ImageTk.PhotoImage(preview)
+            self.canvas.create_image(cw / 2, ch / 2, image=self.preview_image)
+            self.counter.configure(text=f"{self.page + 1} / {len(design.groups)}")
+            self.previous.configure(state="normal" if self.page else "disabled")
+            self.next.configure(state="normal" if self.page + 1 < len(design.groups) else "disabled")
+            self.status.configure(text=design.notice or f"{self.t('Datas assinaladas no ano')} · {len(design.dates)}")
+        except Exception as exc:
+            self.status.configure(text=str(exc))
+
+    def reset_override(self, *_):
+        self.override = None
+        self.focus = {slot: point for slot, point in self.focus.items()
+                      if (self.cover if slot == 0 else self.photos.get(slot))}
+
+    def edit_theme(self):
+        title = self.t("Editar tema…")
+        dialog = tk.Toplevel(self.window)
+        dialog.title(title)
+        dialog.transient(self.window)
+        body = ttk.Frame(dialog, padding=18)
+        body.pack(fill="both", expand=True)
+        data = self.override or theme_settings(self.theme.get())
+        family = tk.StringVar(value=data["font"])
+        shape = tk.StringVar(value=self.t(data["shape"]))
+        shapes = {self.t(item): item for item in SHAPES}
+        for row, (label, variable, values) in enumerate((
+            ("Fonte", family, FONTS), ("Forma dos meses", shape, tuple(shapes))
+        )):
+            ttk.Label(body, text=self.t(label)).grid(row=row, column=0, sticky="w")
+            ttk.Combobox(body, textvariable=variable, values=values, state="readonly").grid(
+                row=row, column=1, columnspan=2, sticky="ew", pady=3)
+        colors = {}
+
+        def add_color(key, value, label, parent, row, column):
+            variable = tk.StringVar(value=value)
+            colors[key] = variable
+            button = tk.Button(parent, width=8, text="#" + value, bg="#" + value)
+            def choose():
+                _, picked = colorchooser.askcolor("#" + variable.get(), parent=dialog)
+                if picked:
+                    variable.set(picked[1:])
+                    button.configure(text=picked, bg=picked)
+            button.configure(command=choose)
+            ttk.Label(parent, text=self.t(label)).grid(row=row, column=column, sticky="w", padx=3)
+            button.grid(row=row, column=column + 1, sticky="ew", padx=3, pady=2)
+
+        for row, (key, label) in enumerate((
+            ("background", "Fundo da página"), ("ink", "Texto dos dias"), ("title", "Título do calendário"),
+            ("month_title", "Títulos dos meses"), ("outline", "Contorno"), ("holiday", "Feriados")
+        ), 2):
+            add_color(key, data[key], label, body, row, 0)
+        months = ttk.Frame(body)
+        months.grid(row=8, column=0, columnspan=3, pady=(8, 5))
+        from babel.dates import get_month_names
+        names = get_month_names(locale=self.language)
+        for index, value in enumerate(data["months"]):
+            add_color(index, value, names[index + 1].capitalize(), months, index % 4, (index // 4) * 2)
+
+        def settings():
+            result = {key: value.get() for key, value in colors.items() if isinstance(key, str)}
+            result.update(font=family.get(), shape=shapes[shape.get()], collection=data["collection"],
+                          months=[colors[i].get() for i in range(12)])
+            return result
+
+        def apply():
+            self.override = settings()
+            self.schedule()
+
+        def save(as_new):
+            name = self.theme.get()
+            if as_new:
+                name = simpledialog.askstring(title, self.t("Nome do tema"), parent=dialog)
+                if not name:
+                    return
+            try:
+                name = save_theme(name, settings(), replace=not as_new)
+                self.theme_box.configure(values=theme_names())
+                self.theme.set(name)
+                self.schedule()
+            except (OSError, ValueError) as exc:
+                messagebox.showerror(title, str(exc), parent=dialog)
+
+        for col, (label, action) in enumerate((
+            ("Aplicar", apply), ("Guardar no tema", lambda: save(False)),
+            ("Guardar como novo…", lambda: save(True))
+        )):
+            ttk.Button(body, text=self.t(label), command=action).grid(row=9, column=col, padx=4, pady=5)
+
+    def apply_preset(self, _event=None):
+        theme, layout = self.presets[self.preset.get()]
+        self.page = 0
+        self.theme.set(theme)
+        self.layout.set(self.t(layout))
+        self.schedule()
+
+    def move(self, delta):
+        self.page = max(0, self.page + delta)
+        self.schedule()
+
+    def update_imports(self):
+        labels = []
+        if self.cover:
+            labels.append(f"Capa: {Path(self.cover).name}")
+        if self.photos:
+            labels.append(f"{len(self.photos)} imagens mensais")
+        if self.csv:
+            labels.append(f"CSV: {Path(self.csv).name}")
+        self.imports.configure(text=" · ".join(labels))
+        self.schedule()
+
+    def clear(self):
+        self.cover = self.csv = ""
+        self.photos.clear()
+        self.focus.clear()
+        self.update_imports()
+
+    def edit_focus(self):
+        try:
+            design = self.design()
+        except (ValueError, OSError) as exc:
+            messagebox.showerror(self.t("Dados do calendário"), str(exc), parent=self.window)
+            return
+        slots = {self.t("Imagem de capa…"): 0}
+        slots.update({name: month for month, name in design.months.items()})
+        dialog = tk.Toplevel(self.window)
+        dialog.title(self.t("Ponto de foco"))
+        dialog.transient(self.window)
+        body = ttk.Frame(dialog, padding=14)
+        body.pack(fill="both", expand=True)
+        selection = ttk.Combobox(body, state="readonly", values=list(slots))
+        selection.pack(fill="x")
+        selection.current(0 if design.image_for_focus(0) else 1)
+        ttk.Label(body, text=self.t("Clique na parte da imagem que quer manter visível.")).pack(pady=8)
+        canvas = tk.Canvas(body, width=500, height=430, highlightthickness=0,
+                           bg=UI_PALETTES[self.appearance]["stage"])
+        canvas.pack()
+        bounds = None
+
+        def draw(_event=None):
+            nonlocal bounds
+            bounds = None
+            canvas.delete("all")
+            slot = slots[selection.get()]
+            source = design.image_for_focus(slot)
+            try:
+                if not source:
+                    raise ValueError(self.t("Sem imagem para ajustar."))
+                with Image.open(source) as raw:
+                    picture = ImageOps.exif_transpose(raw)
+                    picture.thumbnail((500, 430))
+                    canvas.picture = ImageTk.PhotoImage(picture)
+            except (ValueError, OSError) as exc:
+                canvas.create_text(250, 215, text=str(exc), fill=UI_PALETTES[self.appearance]["ink"])
+                return
+            w, h = picture.size
+            x, y = (500 - w) / 2, (430 - h) / 2
+            bounds = (x, y, w, h)
+            canvas.create_image(x, y, image=canvas.picture, anchor="nw")
+            fx, fy = self.focus.get(slot, default_focus(source) or (.5, .5))
+            cx, cy = x + w * fx, y + h * fy
+            canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#111111", width=4)
+            canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#FFFFFF", width=2)
+
+        def pick(event):
+            if bounds:
+                x, y, w, h = bounds
+                fx, fy = (event.x - x) / w, (event.y - y) / h
+                if 0 <= fx <= 1 and 0 <= fy <= 1:
+                    self.focus[slots[selection.get()]] = (fx, fy)
+                    draw()
+                    self.schedule()
+
+        def reset():
+            self.focus.pop(slots[selection.get()], None)
+            draw()
+            self.schedule()
+
+        canvas.bind("<Button-1>", pick)
+        selection.bind("<<ComboboxSelected>>", draw)
+        ttk.Button(body, text=self.t("Repor foco"), command=reset).pack(side="left", pady=(8, 0))
+        ttk.Button(body, text=self.t("Fechar"), command=dialog.destroy).pack(side="right", pady=(8, 0))
+        draw()
+
+    def choose_cover(self):
+        path = filedialog.askopenfilename(parent=self.window, filetypes=IMAGES)
+        if path:
+            self.cover = path
+            self.focus.pop(0, None)
+            self.update_imports()
+
+    def choose_months(self):
+        try:
+            design = self.design()
+        except Exception as exc:
+            messagebox.showerror(self.t("Dados do calendário"), str(exc), parent=self.window)
+            return
+        dialog = tk.Toplevel(self.window)
+        dialog.title(self.t("Imagens dos meses"))
+        dialog.transient(self.window)
+        dialog.grab_set()
+        body = ttk.Frame(dialog, padding=16)
+        body.pack(fill="both", expand=True)
+        for month, name in design.months.items():
+            value = tk.StringVar(value=Path(self.photos[month]).name if month in self.photos else "—")
+            ttk.Label(body, text=name, width=13).grid(row=month, column=0, sticky="w")
+            ttk.Label(body, textvariable=value, width=31).grid(row=month, column=1, sticky="w")
+            def select(m=month, display=value):
+                path = filedialog.askopenfilename(parent=dialog, filetypes=IMAGES)
+                if path:
+                    self.photos[m] = path
+                    self.focus.pop(m, None)
+                    display.set(Path(path).name)
+                    self.update_imports()
+            def remove(m=month, display=value):
+                self.photos.pop(m, None)
+                self.focus.pop(m, None)
+                display.set("—")
+                self.update_imports()
+            ttk.Button(body, text=self.t("Escolher…"), command=select).grid(row=month, column=2)
+            ttk.Button(body, text=self.t("Retirar"), command=remove).grid(row=month, column=3)
+        ttk.Button(body, text=self.t("Fechar"), command=dialog.destroy).grid(row=13, column=3, pady=(10, 0))
+
+    def choose_csv(self):
+        path = filedialog.askopenfilename(parent=self.window, filetypes=[("CSV", "*.csv")])
+        if path:
+            self.csv = path
+            self.update_imports()
+
+    def save(self):
+        try:
+            design = self.design()
+        except Exception as exc:
+            messagebox.showerror(self.t("Dados do calendário"), str(exc), parent=self.window)
+            return
+        kind = self.kind.get()
+        suffix = EXPORTERS[kind][0]
+        path = filedialog.asksaveasfilename(parent=self.window, defaultextension=suffix,
+                                            filetypes=[(kind, "*" + suffix)],
+                                            initialfile=f"calendar-{design.year}{suffix}")
+        if not path:
+            return
+        if Path(path).suffix.lower() != suffix:
+            messagebox.showerror(self.t("Exportação"), f"O ficheiro deve terminar em {suffix}.", parent=self.window)
+            return
+        self.export_button.state(["disabled"])
+        self.export_button.configure(text=self.t("A exportar…"))
+        def worker():
+            try:
+                export(design, path, kind)
+                self.result.put((path, None))
+            except Exception as exc:
+                self.result.put((path, str(exc)))
+        threading.Thread(target=worker, daemon=False).start()
+
+    def close(self):
+        self.window.after_cancel(self.poll)
+        if self.pending is not None:
+            self.window.after_cancel(self.pending)
+        self.window.destroy()
+
+    def check_result(self):
+        try:
+            path, error = self.result.get_nowait()
+        except queue.Empty:
+            self.poll = self.window.after(120, self.check_result)
+            return
+        self.export_button.configure(text=self.t("Exportar calendário…"))
+        self.export_button.state(["!disabled"])
+        if error:
+            messagebox.showerror(self.t("Exportação"), error, parent=self.window)
+        elif messagebox.askyesno(self.t("Exportação concluída"), f"{path}\n\n{self.t('Abrir o ficheiro?')}", parent=self.window):
+            try:
+                os.startfile(path)
+            except (OSError, AttributeError) as exc:
+                messagebox.showerror(self.t("Abrir ficheiro"), str(exc), parent=self.window)
+        self.poll = self.window.after(120, self.check_result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="calendar-studio · desktop")
+    parser.add_argument("--demo", type=Path, help="Export a 2027 Portugal sample to this directory")
+    parser.add_argument("--ui-language", "--idioma-interface", metavar="LOCALE",
+                        help="pt, en, es, fr, de, it (default: system language)")
+    parser.add_argument("--appearance", "--modo-interface", choices=APPEARANCES, default="system",
+                        help="system, light or dark (default: system)")
+    args = parser.parse_args()
+    if args.demo:
+        args.demo.mkdir(parents=True, exist_ok=True)
+        dates, notice = read_holidays(2027, "PT", "", "Português", True, "")
+        design = Design(2027, "Portugal (PT)", "Português", 0, "Anual · 3 colunas", "Bosque",
+                        "A4", False, "", "", {}, dates, notice)
+        for kind, (suffix, _) in EXPORTERS.items():
+            export(design, args.demo / ("Portugal-2027" + suffix), kind)
+        return
+    window = tk.Tk()
+    Studio(window, args.ui_language, args.appearance)
+    window.mainloop()
+
+
+if __name__ == "__main__":
+    main()
+

@@ -1,0 +1,54 @@
+# calendar-studio
+
+Create illustrated Gregorian calendars with a desktop or local browser interface. Export to PDF, editable Word tables, or editable Excel workbooks.
+
+## Quick start
+
+On Windows, double-click **Open Desktop.cmd** or **Open in Browser.cmd**. The first run creates a virtual environment and installs the dependencies. Python 3.11 or later is required. The browser edition opens on `http://127.0.0.1:8765/` and runs on your computer. Keep its launcher window open while you use it.
+
+On Windows or Linux, install the dependencies in a virtual environment and run:
+
+```sh
+python -m pip install -r requirements.txt
+python calendar_studio.py
+python web_studio.py
+```
+
+The desktop edition also requires Tkinter. On Linux, your distribution may package it separately as `python3-tk`.
+
+## Interface settings
+
+```sh
+python calendar_studio.py --ui-language en --appearance dark
+python web_studio.py --ui-language pt-PT --appearance light
+```
+
+Both interfaces support Portuguese, English, Spanish, French, German and Italian. With no language argument, the app uses the system language and falls back to English. Choose the calendar language independently.
+
+The default appearance is `system`. The desktop edition reads the Windows app setting or the Linux desktop preference when available. The browser edition follows the browser’s system preference. Use the moon or sun button to switch appearance during a session. The options are `system`, `light` and `dark`. The interface setting leaves the calendar’s theme colors as selected.
+
+The browser launcher also accepts `--port 8766` and `--no-browser`.
+
+## Themes and layouts
+
+Combine one of the 33 themes with one of nine layouts, including annual posters, monthly planners, illustrated strips and cut-out tags. Thirty themes include original monthly illustrations. The [seasonal art catalogue](ART-COLLECTIONS.md) lists the 23 new collections and the scene for each month. You can import a cover and individual month images.
+
+In **Edit theme**, choose a typeface, a month frame and colors for the page, headings, dates, borders, holidays and individual months. Apply your edits for the current session, save them over the selected theme, or save a new theme. Both editions share the local `user-themes.json` file.
+
+Circle and hexagon frames crop illustrations to the upper outline in the preview and PDF. Word and Excel use rectangular grids so the dates remain editable.
+
+Use **Focal point** to pick the cover or a month and click the subject you want to keep visible. This works with built-in and imported images. The chosen point is used in the preview and exports for that session. **Reset focus** restores the original crop.
+
+## Holidays and CSV
+
+Dates support the proleptic Gregorian calendar from year 1 to 9999. Automatic public holidays depend on the country, region and year covered by [python-holidays](https://holidays.readthedocs.io/). Import a UTF-8 CSV to add local holidays or override a date’s name.
+
+```csv
+date;name
+2027-06-13;Saint Anthony’s Day — Lisbon
+```
+
+Use a comma or semicolon as the delimiter. Rows from other years are ignored. If a date appears more than once, the last row wins.
+
+[Portuguese documentation](README.pt.md)
+
