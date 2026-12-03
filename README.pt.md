@@ -6,7 +6,7 @@ Usa o [editor no GitHub Pages](https://mcampilho.github.io/calendar-studio/) par
 
 Abre o editor em [Português](https://mcampilho.github.io/calendar-studio/pt/) · [English](https://mcampilho.github.io/calendar-studio/en/) · [Español](https://mcampilho.github.io/calendar-studio/es/) · [Français](https://mcampilho.github.io/calendar-studio/fr/) · [Deutsch](https://mcampilho.github.io/calendar-studio/de/) · [Italiano](https://mcampilho.github.io/calendar-studio/it/). O endereço principal segue o idioma do navegador.
 
-![Três formatos de calendário com ilustrações Art Déco, de arte japonesa e de arte barroca](docs/images/calendar-layouts.jpg)
+![Três formatos de calendário com ilustrações Art Déco, de arte japonesa e de arte barroca](docs/images/calendar-layouts.pt.jpg)
 
 Da esquerda para a direita, um calendário anual Art Déco, um calendário mensal de arte japonesa e tiras ilustradas barrocas.
 
