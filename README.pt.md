@@ -26,7 +26,7 @@ A edição de ambiente de trabalho também precisa de Tkinter. Em várias distri
 
 ### Executável Windows
 
-Descarregue `Calendar-Studio-Windows-x64.exe` na página [Releases](https://github.com/mcampilho/calendar-studio/releases) e abra-o diretamente no Windows de 64 bits. Inclui Python, a interface desktop e as ilustrações de origem. O executável guarda os temas personalizados em `%LOCALAPPDATA%/Calendar Studio`. Para o compilar no Windows, instale os requisitos do projeto e `PyInstaller==6.22.3` e execute `python build_windows.py`. O ficheiro é criado em `dist/`.
+Descarregue `Calendar-Studio-Windows-x64.zip` na página [Releases](https://github.com/mcampilho/calendar-studio/releases), descompacte a pasta e abra `Calendar-Studio-Windows-x64.exe` no Windows de 64 bits. Mantenha o executável junto da pasta `_internal`. Inclui Python, a interface desktop e as ilustrações de origem. O executável guarda os temas personalizados em `%LOCALAPPDATA%/Calendar Studio`. Para o compilar no Windows, instale os requisitos do projeto e `PyInstaller==6.22.3` e execute `python build_windows.py`. O ficheiro é criado em `dist/`.
 
 ## Idioma e aparência
 

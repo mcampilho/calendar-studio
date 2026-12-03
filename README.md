@@ -26,7 +26,7 @@ The desktop edition also requires Tkinter. On Linux, your distribution may packa
 
 ### Windows executable
 
-Download `Calendar-Studio-Windows-x64.exe` from [Releases](https://github.com/mcampilho/calendar-studio/releases) and open it directly on 64-bit Windows. It includes Python, the desktop interface and the built-in artwork. The executable stores its custom themes in `%LOCALAPPDATA%/Calendar Studio`. To compile it from source on Windows, install the project requirements and `PyInstaller==6.22.3`, then run `python build_windows.py`. The output is written to `dist/`.
+Download `Calendar-Studio-Windows-x64.zip` from [Releases](https://github.com/mcampilho/calendar-studio/releases), extract the folder, and open `Calendar-Studio-Windows-x64.exe` on 64-bit Windows. Keep the executable beside its `_internal` folder. It includes Python, the desktop interface and the built-in artwork. The executable stores its custom themes in `%LOCALAPPDATA%/Calendar Studio`. To compile it from source on Windows, install the project requirements and `PyInstaller==6.22.3`, then run `python build_windows.py`. The output is written to `dist/`.
 
 ## Interface settings
 
