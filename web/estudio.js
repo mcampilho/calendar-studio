@@ -512,6 +512,10 @@ function editTheme() {
   const themeName = config.themeLabels[themeKey] || themeKey;
   byId("newName").value = themeName;
   byId("themePreviewName").textContent = themeName;
+  const action = config.themeChanges?.[themeKey];
+  const deleteButton = byId("deleteTheme");
+  deleteButton.hidden = !action;
+  if (action) deleteButton.textContent = t(action === "restore" ? "Repor tema original…" : "Apagar tema…");
   byId("themeStatus").textContent = "";
   byId("themePreviewStatus").textContent = "";
   byId("themePreviewImage").alt = t("Pré-visualização");
@@ -566,6 +570,7 @@ async function saveTheme(replace) {
     const result = await (await post("/theme", payload)).json();
     config.themes[result.name] = result.style;
     config.themeLabels = result.themeLabels;
+    config.themeChanges = result.themeChanges;
     options("theme", Object.entries(config.themeLabels), result.name);
     draft = undefined;
     for (const slot of Object.keys(focus)) if (!focusFile(slot)) delete focus[slot];
@@ -577,6 +582,33 @@ async function saveTheme(replace) {
     themeSavePending = false;
   }
 }
+
+byId("deleteTheme").addEventListener("click", async () => {
+  const name = byId("theme").value;
+  const action = config.themeChanges?.[name];
+  if (!action || themeSavePending) return;
+  const question = action === "restore"
+    ? "Repor o tema original «{name}»? As alterações guardadas serão removidas."
+    : "Apagar o tema personalizado «{name}»?";
+  if (!confirm(t(question).replace("{name}", () => config.themeLabels[name]))) return;
+  themeSavePending = true;
+  try {
+    const result = await (await post("/theme/delete", {name, ui: config.ui})).json();
+    if (result.style) config.themes[name] = result.style;
+    else delete config.themes[name];
+    config.themeLabels = result.themeLabels;
+    config.themeChanges = result.themeChanges;
+    options("theme", Object.entries(config.themeLabels), result.style ? name : "Bosque");
+    draft = undefined;
+    for (const slot of Object.keys(focus)) if (!focusFile(slot)) delete focus[slot];
+    byId("editor").close();
+    schedule();
+  } catch (error) {
+    byId("themeStatus").textContent = error.message;
+  } finally {
+    themeSavePending = false;
+  }
+});
 
 byId("settings").addEventListener("change", event => {
   const id = event.target.id;

@@ -12,9 +12,9 @@ from PIL import Image, ImageOps, ImageTk
 
 from appearance import APPEARANCES, system_appearance
 from exporters import EXPORTERS, export
-from calendar_model import Design, LANG, LAYOUT, PAPER, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus, FocusedPhoto, collection_artwork, photo
+from calendar_model import Design, LANG, LAYOUT, PAPER, THEMES, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus, FocusedPhoto, collection_artwork, photo
 from localization import LANGUAGE_CODES, translate, ui_code
-from theme_store import SHAPES, FONTS, artwork_path, save_theme, store_artwork
+from theme_store import SHAPES, FONTS, artwork_path, delete_theme, read_themes, save_theme, store_artwork
 
 IMAGES = [("Imagens", "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff")]
 UI_PALETTES = {
@@ -439,6 +439,26 @@ class Studio:
 
         new_name = tk.StringVar(value=theme_label)
 
+        def select_theme(key):
+            labels = theme_labels(self.language)
+            self.theme_keys = {label: item for item, label in labels.items()}
+            self.theme_box.configure(values=list(self.theme_keys))
+            self.theme.set(labels[key])
+            dialog.destroy()
+            self.schedule()
+
+        def delete():
+            original = theme_key in THEMES
+            action = self.t("Repor tema original…" if original else "Apagar tema…")
+            question = ("Repor o tema original «{name}»? As alterações guardadas serão removidas."
+                        if original else "Apagar o tema personalizado «{name}»?")
+            if messagebox.askyesno(action, self.t(question).format(name=theme_label), parent=dialog):
+                try:
+                    delete_theme(theme_key)
+                    select_theme(theme_key if original else "Bosque")
+                except (OSError, ValueError) as exc:
+                    messagebox.showerror(action, str(exc), parent=dialog)
+
         def save(as_new):
             name = new_name.get() if as_new else theme_key
             try:
@@ -449,12 +469,7 @@ class Studio:
                     for month, (source, point, image_id) in saved_art.items()
                 }
                 name = save_theme(name, values, replace=not as_new)
-                labels = theme_labels(self.language)
-                self.theme_keys = {label: key for key, label in labels.items()}
-                self.theme_box.configure(values=list(self.theme_keys))
-                self.theme.set(labels[name])
-                dialog.destroy()
-                self.schedule()
+                select_theme(name)
             except (OSError, ValueError, Image.DecompressionBombError) as exc:
                 messagebox.showerror(title, str(exc), parent=dialog)
 
@@ -469,6 +484,11 @@ class Studio:
         )):
             ttk.Button(actions, text=self.t(label), command=action).grid(
                 row=0, column=col if col < 2 else 5, padx=4, pady=5)
+
+        if theme_key in read_themes():
+            action = self.t("Repor tema original…" if theme_key in THEMES else "Apagar tema…")
+            ttk.Button(actions, text=action, command=delete).grid(
+                row=1, column=0, columnspan=6, sticky="w", padx=4, pady=(0, 3))
 
     def theme_art_editor(self, body, dialog, names, artwork, keep_collection, collection,
                          initial_month, preview_month):

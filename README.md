@@ -24,6 +24,10 @@ python web_studio.py
 
 The desktop edition also requires Tkinter. On Linux, your distribution may package it separately as `python3-tk`.
 
+### Windows executable
+
+Download `Calendar-Studio-Windows-x64.exe` from [Releases](https://github.com/mcampilho/calendar-studio/releases) and open it directly on 64-bit Windows. It includes Python, the desktop interface and the built-in artwork. The executable stores its custom themes in `%LOCALAPPDATA%/Calendar Studio`. To compile it from source on Windows, install the project requirements and `PyInstaller==6.22.3`, then run `python build_windows.py`. The output is written to `dist/`.
+
 ## Interface settings
 
 ```sh
@@ -44,6 +48,8 @@ Combine one of the 33 themes with one of nine layouts, including annual posters,
 In **Edit theme**, choose a typeface, a month frame and colors for the page, headings, dates, borders, holidays and individual months. Apply your edits for the current session, save them over the selected theme, or save a new theme. Both editions share the local `user-themes.json` file.
 
 In the desktop and local web editors, open **Edit theme → Month images** to assign an image and a focal point to each month. The previews show horizontal and vertical crops. The calendar preview updates as you edit the style, photos or focal points, before you save. Clear the collection checkbox to build a theme with your own art, then save it as a new theme or update the selected one. Keep the `user-theme-art/` directory together with `user-themes.json` when copying your themes.
+
+To remove a custom theme, select it and choose **Edit theme → Delete theme…**. If you have saved changes over a built-in theme, **Restore original theme…** removes those changes. The theme JSON and the `user-theme-art/` folder are excluded by `.gitignore`.
 
 Circle and hexagon frames crop illustrations to the upper outline in the preview and PDF. Word and Excel use rectangular grids so the dates remain editable.
 

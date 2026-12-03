@@ -54,6 +54,10 @@ Contorno|Outline|Contorno|Contour|Kontur|Contorno
 Feriados|Holidays|Festivos|Jours fériés|Feiertage|Festività
 Cor do mês|Month colour|Color del mes|Couleur du mois|Monatsfarbe|Colore del mese
 Aplicar|Apply|Aplicar|Appliquer|Anwenden|Applica
+Apagar tema…|Delete theme…|Eliminar tema…|Supprimer le thème…|Thema löschen…|Elimina tema…
+Repor tema original…|Restore original theme…|Restaurar tema original…|Rétablir le thème d’origine…|Originalthema wiederherstellen…|Ripristina tema originale…
+Apagar o tema personalizado «{name}»?|Delete the custom theme “{name}”?|¿Eliminar el tema personalizado «{name}»?|Supprimer le thème personnalisé « {name} » ?|Benutzerdefiniertes Thema „{name}“ löschen?|Eliminare il tema personalizzato «{name}»?
+Repor o tema original «{name}»? As alterações guardadas serão removidas.|Restore the original theme “{name}”? Saved changes will be removed.|¿Restaurar el tema original «{name}»? Se eliminarán los cambios guardados.|Rétablir le thème d’origine « {name} » ? Les modifications enregistrées seront supprimées.|Originalthema „{name}“ wiederherstellen? Gespeicherte Änderungen werden entfernt.|Ripristinare il tema originale «{name}»? Le modifiche salvate saranno rimosse.
 Guardar no tema|Save to theme|Guardar en el tema|Enregistrer dans le thème|Im Thema speichern|Salva nel tema
 Guardar como novo…|Save as new…|Guardar como nuevo…|Enregistrer sous…|Als neues Thema speichern…|Salva come nuovo…
 Nome do tema|Theme name|Nombre del tema|Nom du thème|Name des Themas|Nome del tema

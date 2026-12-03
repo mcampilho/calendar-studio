@@ -24,6 +24,10 @@ python web_studio.py
 
 A edição de ambiente de trabalho também precisa de Tkinter. Em várias distribuições Linux, está disponível no pacote `python3-tk`.
 
+### Executável Windows
+
+Descarregue `Calendar-Studio-Windows-x64.exe` na página [Releases](https://github.com/mcampilho/calendar-studio/releases) e abra-o diretamente no Windows de 64 bits. Inclui Python, a interface desktop e as ilustrações de origem. O executável guarda os temas personalizados em `%LOCALAPPDATA%/Calendar Studio`. Para o compilar no Windows, instale os requisitos do projeto e `PyInstaller==6.22.3` e execute `python build_windows.py`. O ficheiro é criado em `dist/`.
+
 ## Idioma e aparência
 
 ```sh
@@ -42,6 +46,8 @@ O iniciador de browser também aceita `--port 8766` e `--no-browser`.
 Combine 33 temas com nove modelos, incluindo cartazes anuais, agendas mensais, tiras ilustradas e etiquetas para recortar. Trinta temas incluem ilustrações mensais originais. O [catálogo de arte sazonal](ART-COLLECTIONS.pt.md) lista as 23 novas coleções e a referência de cada mês. Pode importar uma capa e imagens individuais para os meses.
 
 Em **Editar tema**, escolha a fonte, forma e cores do fundo, títulos, dias, contornos, feriados e dos 12 meses. Aplique as alterações à sessão, grave por cima do tema selecionado ou guarde como um novo tema. As duas edições partilham o ficheiro local `user-themes.json`.
+
+Para remover um tema personalizado, selecione-o e escolha **Editar tema → Apagar tema…**. Se tiver guardado alterações sobre um tema incluído, **Repor tema original…** remove essas alterações. O ficheiro JSON dos temas e a pasta `user-theme-art/` estão excluídos pelo `.gitignore`.
 
 A pré-visualização e o PDF recortam as imagens pelo contorno superior dos círculos e dos hexágonos. Word e Excel usam grelhas retangulares para manter as datas editáveis.
 

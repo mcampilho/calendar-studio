@@ -1,5 +1,7 @@
 import hashlib
 import json
+import os
+import sys
 import re
 from io import BytesIO
 from pathlib import Path
@@ -7,8 +9,13 @@ from tempfile import NamedTemporaryFile
 
 from PIL import Image, ImageOps
 
-CONFIG = Path(__file__).with_name("user-themes.json")
-LEGACY_CONFIG = Path(__file__).with_name("temas-utilizador.json")
+if getattr(sys, "frozen", False):
+    data_home = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    DEFAULT_CONFIG = data_home / "Calendar Studio" / "user-themes.json"
+else:
+    DEFAULT_CONFIG = Path(__file__).with_name("user-themes.json")
+CONFIG = DEFAULT_CONFIG
+LEGACY_CONFIG = DEFAULT_CONFIG.with_name("temas-utilizador.json")
 SHAPES = ("Arredondado", "Retângulo", "Linha dupla", "Linha grossa", "Círculo", "Hexágono")
 FONTS = ("Georgia", "Arial", "Times New Roman", "Verdana", "Courier New", "Calibri",
          "Cambria", "Garamond", "Segoe UI", "Trebuchet MS", "Tahoma", "Comic Sans MS",
@@ -70,7 +77,7 @@ def store_artwork(source):
     image_id = hashlib.sha256(content).hexdigest()
     target = artwork_path(image_id)
     if not target.is_file():
-        target.parent.mkdir(exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(dir=target.parent, delete=False) as handle:
             temp = Path(handle.name)
             handle.write(content)
@@ -83,7 +90,7 @@ def store_artwork(source):
 
 def read_themes():
     try:
-        path = LEGACY_CONFIG if CONFIG == Path(__file__).with_name("user-themes.json") and not CONFIG.exists() and LEGACY_CONFIG.exists() else CONFIG
+        path = LEGACY_CONFIG if CONFIG == DEFAULT_CONFIG and not CONFIG.exists() and LEGACY_CONFIG.exists() else CONFIG
         stored = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
@@ -104,6 +111,21 @@ def save_theme(name, data, replace=False):
     if not replace and (name in THEMES or name in saved):
         raise ValueError("Theme name already exists")
     saved[name] = values
+    write_themes(saved)
+    return name
+
+
+def delete_theme(name):
+    """Remove a saved theme or restore a built-in theme's defaults."""
+    saved = read_themes()
+    if name not in saved:
+        raise ValueError("No saved theme changes for this name")
+    del saved[name]
+    write_themes(saved)
+
+
+def write_themes(saved):
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=CONFIG.parent, delete=False) as handle:
         temp = Path(handle.name)
         json.dump(saved, handle, ensure_ascii=False, indent=2)
@@ -111,5 +133,3 @@ def save_theme(name, data, replace=False):
         temp.replace(CONFIG)
     finally:
         temp.unlink(missing_ok=True)
-    return name
-

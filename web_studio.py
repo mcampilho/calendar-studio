@@ -15,16 +15,20 @@ from urllib.parse import parse_qs, urlsplit
 from appearance import APPEARANCES
 from exporters import EXPORTERS
 from localization import LANGUAGE_CODES, TABLE, translate, ui_code
-from calendar_model import ART_COLLECTIONS, ART_FOCUS, Design, LANG, LAYOUT, PAPER, collection_artwork, countries, image_stream, read_holidays, region_labels, render, supported
+from calendar_model import ART_COLLECTIONS, ART_FOCUS, THEMES, Design, LANG, LAYOUT, PAPER, collection_artwork, countries, image_stream, read_holidays, region_labels, render, supported
 from calendar_model import theme_labels, theme_names, theme_settings
 from PIL import Image
 
-from theme_store import FONTS, SHAPES, artwork_path, normalize_theme, save_theme, store_artwork
+from theme_store import FONTS, SHAPES, artwork_path, delete_theme, normalize_theme, read_themes, save_theme, store_artwork
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 36 * 1024 * 1024
 MIMES = {"PDF": "application/pdf", "Word": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
          "Excel": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+
+
+def theme_changes():
+    return {name: "restore" if name in THEMES else "delete" for name in read_themes()}
 
 
 def upload(encoded):
@@ -174,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
                            regions=supported(), regionLabels={"PT": region_labels("PT", code)},
                            layouts=dict(LAYOUT), papers=list(PAPER), presets=PRESETS,
                            fonts=FONTS, shapes=SHAPES, art=ART_COLLECTIONS, artFocus=ART_FOCUS, months=dict(get_month_names(locale=code)),
-                           themeLabels=theme_labels(code), themes={key: theme_settings(key) for key in theme_names()},
+                           themeChanges=theme_changes(), themeLabels=theme_labels(code), themes={key: theme_settings(key) for key in theme_names()},
                            year=min(date.today().year + 1, 9999)))
             return
         routes = {"/": ("index.html", "text/html"), "/estudio.js": ("estudio.js", "text/javascript"),
@@ -203,7 +207,15 @@ class Handler(BaseHTTPRequestHandler):
                 style = {**payload["style"], "collection": collection, "artwork": artwork}
                 name = save_theme(payload["name"], style, replace=payload.get("replace") is True
                                   and payload["name"] == payload["source"])
-                self.json(dict(name=name, style=theme_settings(name), themeLabels=theme_labels(ui_code(payload.get("ui")))))
+                self.json(dict(name=name, style=theme_settings(name), themeChanges=theme_changes(),
+                               themeLabels=theme_labels(ui_code(payload.get("ui")))))
+                return
+            if self.path == "/theme/delete":
+                name = payload["name"]
+                delete_theme(name)
+                style = theme_settings(name) if name in THEMES else None
+                self.json(dict(name=name, style=style, themeChanges=theme_changes(),
+                               themeLabels=theme_labels(ui_code(payload.get("ui")))))
                 return
             if self.path not in {"/preview", "/export"}:
                 self.send_error(HTTPStatus.NOT_FOUND)

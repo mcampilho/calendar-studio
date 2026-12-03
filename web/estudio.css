@@ -93,3 +93,4 @@ dialog::backdrop{background:#17291ebb}
 @media(max-width:500px) {
   .focus-preview-layout {grid-template-columns:minmax(0,1fr) minmax(0,30%)}
 }
+#deleteTheme {width:auto}
