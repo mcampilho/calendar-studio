@@ -3,6 +3,7 @@ import base64
 import binascii
 import json
 import webbrowser
+from dataclasses import replace
 from datetime import date
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -28,6 +29,43 @@ MIMES = {"PDF": "application/pdf", "Word": "application/vnd.openxmlformats-offic
 
 def upload(encoded):
     return base64.b64decode(encoded, validate=True) if encoded else b""
+
+
+def edit_artwork(original, changes, import_image):
+    if not isinstance(changes, dict) or set(changes) - {str(month) for month in range(1, 13)}:
+        raise ValueError("Invalid artwork months")
+    artwork = original.copy()
+    for month, change in changes.items():
+        if change is None:
+            artwork.pop(month, None)
+            continue
+        if not isinstance(change, dict):
+            raise ValueError("Invalid artwork")
+        point = change.get("focus")
+        if point is not None and (not isinstance(point, list) or len(point) != 2 or
+                                  any(type(value) not in (int, float) or not 0 <= value <= 1 for value in point)):
+            raise ValueError("Invalid focal point")
+        image = artwork.get(month, {}).get("image")
+        if change.get("upload"):
+            image = import_image(upload(change["upload"]))
+        if not image:
+            raise ValueError("Missing theme image")
+        artwork[month] = {"image": image, "focus": point}
+    return artwork
+
+
+def preview_theme(design, draft):
+    artwork = edit_artwork(design.style.get("artwork", {}), draft.get("artwork", {}), lambda image: image)
+    images = {}
+    for month, item in artwork.items():
+        image = item["image"]
+        if isinstance(image, str):
+            image = artwork_path(image)
+            if not image or not image.is_file():
+                continue
+        images[month] = (image, item.get("focus"))
+    style = {**design.style, "collection": design.style["collection"] if draft.get("inheritArtwork") else ""}
+    return replace(design, override=style, artwork_draft=images)
 
 
 def create_design(payload, language):
@@ -154,19 +192,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if self.path == "/theme":
                 existing = theme_settings(payload["source"])
-                artwork = existing.get("artwork", {}).copy()
                 collection = existing["collection"] if payload.get("inheritArtwork") is not False else ""
-                changes = payload.get("artwork", {})
-                if not isinstance(changes, dict) or set(changes) - {str(month) for month in range(1, 13)}:
-                    raise ValueError("Invalid artwork months")
-                for month, change in changes.items():
-                    if change is None:
-                        artwork.pop(month, None)
-                    else:
-                        image_id = artwork.get(month, {}).get("image")
-                        if change.get("upload"):
-                            image_id = store_artwork(upload(change["upload"]))
-                        artwork[month] = {"image": image_id, "focus": change.get("focus")}
+                artwork = edit_artwork(existing.get("artwork", {}), payload.get("artwork", {}), store_artwork)
                 style = {**payload["style"], "collection": collection, "artwork": artwork}
                 name = save_theme(payload["name"], style, replace=payload.get("replace") is True
                                   and payload["name"] == payload["source"])
@@ -177,8 +204,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             design = create_design(payload, ui_code(payload.get("ui")))
             if self.path == "/preview":
+                draft = payload.get("themeDraft")
+                if draft is not None:
+                    design = preview_theme(design, draft)
                 page = min(len(design.groups) - 1, max(0, int(payload.get("page", 0))))
-                self.json(dict(image=base64.b64encode(image_stream(render(design, page, 950)).read()).decode(),
+                width = 480 if draft is not None else 950
+                self.json(dict(image=base64.b64encode(image_stream(render(design, page, width)).read()).decode(),
                                count=len(design.groups), dates=len(design.dates), notice=design.notice, page=page))
             else:
                 kind = payload["kind"]

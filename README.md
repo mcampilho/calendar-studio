@@ -43,7 +43,7 @@ Combine one of the 33 themes with one of nine layouts, including annual posters,
 
 In **Edit theme**, choose a typeface, a month frame and colors for the page, headings, dates, borders, holidays and individual months. Apply your edits for the current session, save them over the selected theme, or save a new theme. Both editions share the local `user-themes.json` file.
 
-In the desktop and local web editors, open **Edit theme → Month images** to assign an image and a focal point to each month. The previews show horizontal and vertical crops. Clear the collection checkbox to build a theme with your own art, then save it as a new theme or update the selected one. Keep the `user-theme-art/` directory together with `user-themes.json` when copying your themes.
+In the desktop and local web editors, open **Edit theme → Month images** to assign an image and a focal point to each month. The previews show horizontal and vertical crops. The calendar preview updates as you edit the style, photos or focal points, before you save. Clear the collection checkbox to build a theme with your own art, then save it as a new theme or update the selected one. Keep the `user-theme-art/` directory together with `user-themes.json` when copying your themes.
 
 Circle and hexagon frames crop illustrations to the upper outline in the preview and PDF. Word and Excel use rectangular grids so the dates remain editable.
 

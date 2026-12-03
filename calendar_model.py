@@ -230,6 +230,7 @@ class Design:
     notice: str = ""
     override: dict | None = None
     focus: dict = field(default_factory=dict)
+    artwork_draft: dict | None = None
 
     @cached_property
     def style(self):
@@ -275,6 +276,8 @@ class Design:
         return grid + [[0] * 7 for _ in range(6 - len(grid))]
 
     def theme_artwork(self, month):
+        if self.artwork_draft is not None:
+            return self.artwork_draft.get(str(month), (None, None))
         item = self.style.get("artwork", {}).get(str(month))
         if item:
             path = artwork_path(item["image"])

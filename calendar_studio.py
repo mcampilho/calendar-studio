@@ -3,9 +3,10 @@ import os
 import queue
 import threading
 import tkinter as tk
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
+from tkinter import colorchooser, filedialog, messagebox, ttk
 
 from PIL import Image, ImageOps, ImageTk
 
@@ -244,8 +245,12 @@ class Studio:
         dialog = tk.Toplevel(self.window)
         dialog.title(title)
         dialog.transient(self.window)
-        notebook = ttk.Notebook(dialog)
-        notebook.pack(fill="both", expand=True, padx=14, pady=10)
+        workspace = ttk.Frame(dialog, padding=12)
+        workspace.pack(fill="both", expand=True)
+        workspace.columnconfigure(0, weight=1)
+        workspace.rowconfigure(0, weight=1)
+        notebook = ttk.Notebook(workspace)
+        notebook.grid(row=0, column=0, sticky="nsew")
         body = ttk.Frame(notebook, padding=12)
         artwork_tab = ttk.Frame(notebook, padding=12)
         notebook.add(body, text=self.t("Estilo"))
@@ -255,43 +260,59 @@ class Studio:
         family = tk.StringVar(value=data["font"])
         shape = tk.StringVar(value=self.t(data["shape"]))
         shapes = {self.t(item): item for item in SHAPES}
-        for row, (label, variable, values) in enumerate((
+        selectors = ttk.Frame(body)
+        selectors.pack(fill="x")
+        for column, (label, variable, values) in enumerate((
             ("Fonte", family, FONTS), ("Forma dos meses", shape, tuple(shapes))
         )):
-            ttk.Label(body, text=self.t(label)).grid(row=row, column=0, sticky="w")
-            ttk.Combobox(body, textvariable=variable, values=values, state="readonly").grid(
-                row=row, column=1, columnspan=2, sticky="ew", pady=3)
+            selectors.columnconfigure(column, weight=1)
+            ttk.Label(selectors, text=self.t(label)).grid(row=0, column=column, sticky="w", padx=3)
+            ttk.Combobox(selectors, textvariable=variable, values=values, state="readonly").grid(
+                row=1, column=column, sticky="ew", padx=3, pady=(2, 8))
         colors = {}
 
-        def add_color(key, value, label, parent, row, column):
+        def add_color(key, value, label, parent, index):
             variable = tk.StringVar(value=value)
             colors[key] = variable
-            button = tk.Button(parent, width=8, text="#" + value, bg="#" + value)
+            row, column = divmod(index, 3)
+            parent.columnconfigure(column, weight=1, uniform="colors")
+            item = ttk.Frame(parent)
+            item.grid(row=row, column=column, sticky="ew", padx=4, pady=3)
+            ttk.Label(item, text=label, wraplength=132).pack(anchor="w")
+            button = tk.Button(item, width=9, relief="flat", borderwidth=0, padx=4)
+
+            def paint():
+                color = variable.get()
+                rgb = tuple(int(color[i:i+2], 16) for i in (0, 2, 4))
+                foreground = "#101510" if sum(x*y for x,y in zip(rgb, (.299,.587,.114))) > 135 else "white"
+                button.configure(text="#" + color, bg="#" + color, fg=foreground)
+
             def choose():
                 _, picked = colorchooser.askcolor("#" + variable.get(), parent=dialog)
                 if picked:
-                    variable.set(picked[1:])
-                    button.configure(text=picked, bg=picked)
+                    variable.set(picked[1:].upper())
+                    paint()
             button.configure(command=choose)
-            ttk.Label(parent, text=self.t(label)).grid(row=row, column=column, sticky="w", padx=3)
-            button.grid(row=row, column=column + 1, sticky="ew", padx=3, pady=2)
+            paint()
+            button.pack(fill="x", pady=(2, 0))
 
-        for row, (key, label) in enumerate((
+        calendar_colors = ttk.LabelFrame(body, text=self.t("Cores do calendário"), padding=4)
+        calendar_colors.pack(fill="x", pady=(3, 5))
+        for index, (key, label) in enumerate((
             ("background", "Fundo da página"), ("ink", "Texto dos dias"), ("title", "Título do calendário"),
             ("month_title", "Títulos dos meses"), ("outline", "Contorno"), ("holiday", "Feriados")
-        ), 2):
-            add_color(key, data[key], label, body, row, 0)
-        months = ttk.Frame(body)
-        months.grid(row=8, column=0, columnspan=3, pady=(8, 5))
+        )):
+            add_color(key, data[key], self.t(label), calendar_colors, index)
+        months = ttk.LabelFrame(body, text=self.t("Cores dos meses"), padding=4)
+        months.pack(fill="x", pady=(3, 0))
         from babel.dates import get_month_names
         names = get_month_names(locale=self.language)
         for index, value in enumerate(data["months"]):
-            add_color(index, value, names[index + 1].capitalize(), months, index % 4, (index // 4) * 2)
+            add_color(index, value, names[index + 1].capitalize(), months, index)
 
         saved_art = {int(month): (artwork_path(item["image"]), item.get("focus"), item["image"])
                      for month, item in data.get("artwork", {}).items()}
         keep_collection = tk.BooleanVar(value=bool(data["collection"]))
-        self.theme_art_editor(artwork_tab, dialog, names, saved_art, keep_collection, bool(data["collection"]))
 
         def settings():
             result = {key: value.get() for key, value in colors.items() if isinstance(key, str)}
@@ -299,16 +320,78 @@ class Studio:
                           months=[colors[i].get() for i in range(12)], artwork=data.get("artwork", {}))
             return result
 
+        preview_panel = ttk.LabelFrame(workspace, text=self.t("Pré-visualização"), padding=8)
+        preview_panel.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
+        preview = ttk.Label(preview_panel, anchor="center")
+        preview.pack(fill="both", expand=True)
+        navigation = ttk.Frame(preview_panel)
+        navigation.pack(pady=(5, 0))
+        preview_count = ttk.Label(navigation)
+        current_page = self.page
+        pending_preview = None
+
+        def update_preview():
+            nonlocal pending_preview, current_page
+            pending_preview = None
+            try:
+                current = self.design()
+                values = settings()
+                values["collection"] = data["collection"] if keep_collection.get() else ""
+                images = {str(m): (source, point) for m, (source, point, _) in saved_art.items()}
+                imported_focus = {slot: point for slot, point in current.focus.items()
+                                  if (current.cover if slot == 0 else current.photos.get(slot))}
+                design = replace(current, override=values, artwork_draft=images, focus=imported_focus)
+                count = len(design.groups)
+                current_page = min(max(0, current_page), count - 1)
+                image = render(design, current_page, 365)
+                image.thumbnail((365, 430))
+                preview.picture = ImageTk.PhotoImage(image)
+                preview.configure(image=preview.picture, text="")
+                preview_count.configure(text=f"{current_page + 1} / {count}")
+                previous.configure(state="normal" if current_page else "disabled")
+                following.configure(state="normal" if current_page + 1 < count else "disabled")
+            except (OSError, ValueError, Image.DecompressionBombError) as exc:
+                preview.configure(image="", text=str(exc), wraplength=310)
+
+        def schedule_preview(*_args):
+            nonlocal pending_preview
+            if pending_preview is not None:
+                dialog.after_cancel(pending_preview)
+            pending_preview = dialog.after(160, update_preview)
+
+        def navigate(delta):
+            nonlocal current_page
+            current_page += delta
+            schedule_preview()
+
+        def preview_month(month):
+            nonlocal current_page
+            current_page = (month - 1) // LAYOUT[self.layout_labels[self.layout.get()]][0]
+            schedule_preview()
+
+        previous = ttk.Button(navigation, text="‹", width=4, command=lambda: navigate(-1))
+        previous.pack(side="left")
+        preview_count.pack(side="left", padx=10)
+        following = ttk.Button(navigation, text="›", width=4, command=lambda: navigate(1))
+        following.pack(side="left")
+        months_per_page = LAYOUT[self.layout_labels[self.layout.get()]][0]
+        selected_month = min(self.page * months_per_page + 1, 12)
+        self.theme_art_editor(artwork_tab, dialog, names, saved_art, keep_collection, bool(data["collection"]),
+                              selected_month, preview_month)
+        for variable in (family, shape, keep_collection, *colors.values()):
+            variable.trace_add("write", schedule_preview)
+        dialog.bind("<Destroy>", lambda event: dialog.after_cancel(pending_preview)
+                    if event.widget is dialog and pending_preview is not None else None)
+        schedule_preview()
+
         def apply():
             self.override = settings()
             self.schedule()
 
+        new_name = tk.StringVar()
+
         def save(as_new):
-            name = self.theme_keys[self.theme.get()]
-            if as_new:
-                name = simpledialog.askstring(title, self.t("Nome do tema"), parent=dialog)
-                if not name:
-                    return
+            name = new_name.get() if as_new else self.theme_keys[self.theme.get()]
             try:
                 values = settings()
                 values["collection"] = data["collection"] if keep_collection.get() else ""
@@ -328,14 +411,19 @@ class Studio:
 
         actions = ttk.Frame(dialog, padding=(14, 0, 14, 12))
         actions.pack(fill="x")
+        ttk.Label(actions, text=self.t("Nome do tema")).grid(row=0, column=3, padx=(10, 4))
+        ttk.Entry(actions, textvariable=new_name).grid(row=0, column=4, sticky="ew", padx=4)
+        actions.columnconfigure(4, weight=1)
         for col, (label, action) in enumerate((
             ("Aplicar", apply), ("Guardar no tema", lambda: save(False)),
             ("Guardar como novo…", lambda: save(True))
         )):
-            ttk.Button(actions, text=self.t(label), command=action).grid(row=0, column=col, padx=4, pady=5)
+            ttk.Button(actions, text=self.t(label), command=action).grid(
+                row=0, column=col if col < 2 else 5, padx=4, pady=5)
 
-    def theme_art_editor(self, body, dialog, names, artwork, keep_collection, has_collection):
-        month = tk.IntVar(value=1)
+    def theme_art_editor(self, body, dialog, names, artwork, keep_collection, has_collection,
+                         initial_month, preview_month):
+        month = tk.IntVar(value=initial_month)
         if has_collection:
             ttk.Checkbutton(body, text=self.t("Usar imagens da coleção nos meses sem imagem própria"),
                             variable=keep_collection).pack(anchor="w")
@@ -365,6 +453,7 @@ class Studio:
 
         def draw():
             nonlocal bounds
+            preview_month(month.get())
             bounds = None
             canvas.delete("all")
             horizontal.configure(image="")

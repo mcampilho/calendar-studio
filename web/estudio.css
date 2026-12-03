@@ -40,8 +40,9 @@ details{border-bottom:1px solid var(--line);padding-bottom:7px}summary{cursor:po
 #status,#themeStatus{min-height:1em;font-size:13px;margin:5px 0 0}
 dialog{width:min(580px,calc(100% - 24px));max-height:90vh;color:var(--ink)}
 dialog::backdrop{background:#17291ebb}
-#colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-#colors label{font-size:13px}input[type=color]{padding:2px;cursor:pointer}
+#editor{width:min(980px,calc(100% - 24px))}
+.theme-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.theme-colors label{font-size:13px}input[type=color]{padding:2px;cursor:pointer}
 .theme-actions{display:flex;gap:8px}
 @media(max-width:720px){main{grid-template-columns:1fr}.stage{min-height:260px}}
 
@@ -61,3 +62,27 @@ dialog::backdrop{background:#17291ebb}
 #themeArtMarker { position:absolute; width:15px; height:15px; border:2px solid white; box-shadow:0 0 0 2px #111; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; }
 .theme-crops canvas { display:block; max-width:100%; margin:0 auto .35rem; }
 #themeInheritRow[hidden] { display:none; }
+
+.theme-workspace {display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:16px;align-items:start}
+.theme-controls {min-width:0}
+.theme-tablist {display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--border)}
+.theme-tablist button {width:auto;border-radius:6px 6px 0 0}
+.theme-tablist [aria-selected="true"] {background:var(--panel);box-shadow:inset 0 -3px #548568}
+#themeStyle fieldset {margin:8px 0 0;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+#themeStyle legend {font-size:13px;font-weight:600}
+.theme-live-preview {position:sticky;top:0;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.theme-live-preview h3 {margin:0;font:500 18px Georgia,serif}
+.theme-preview-stage {display:grid;place-items:center;min-height:210px;padding:8px;background:var(--stage);border-radius:6px}
+.theme-preview-stage img {max-width:100%;max-height:53vh;object-fit:contain;box-shadow:0 3px 12px #152b2133}
+.theme-preview-nav {display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px}
+.theme-preview-nav button {width:auto;min-width:36px}
+#themePreviewStatus {margin:5px 0 0;font-size:13px}
+#themePreviewStatus:empty {display:none}
+.theme-footer {display:flex;justify-content:space-between;align-items:end;gap:12px}
+.theme-footer button {width:auto}
+.theme-save-new {align-items:end}
+@media(max-width:740px) {
+  .theme-workspace {grid-template-columns:1fr}
+  .theme-live-preview {position:static}
+  .theme-footer {flex-wrap:wrap}
+}

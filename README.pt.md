@@ -47,7 +47,7 @@ A pré-visualização e o PDF recortam as imagens pelo contorno superior dos cí
 
 Use **Ponto de foco** para escolher a capa ou um mês e clicar no motivo que quer manter visível. Funciona nas ilustrações incluídas e nas imagens importadas. O ponto escolhido é usado na pré-visualização e nas exportações da sessão. **Repor foco** volta ao recorte original.
 
-Nas versões desktop e web local, abra **Editar tema → Imagens dos meses** para escolher uma imagem e um ponto de foco para cada mês. As pré-visualizações mostram os recortes horizontal e vertical. Desmarque a opção de usar a coleção para criar um tema só com as suas imagens e guarde-o como novo ou atualiza o tema escolhido. Ao copiar os seus temas, mantenha a pasta `user-theme-art/` junto de `user-themes.json`.
+Nas versões desktop e web local, abra **Editar tema → Imagens dos meses** para escolher uma imagem e um ponto de foco para cada mês. As pré-visualizações mostram os recortes horizontal e vertical. A pré-visualização do calendário acompanha as alterações ao estilo, às imagens e aos pontos de foco antes de guardar. Desmarque a opção de usar a coleção para criar um tema só com as suas imagens e guarde-o como novo ou atualiza o tema escolhido. Ao copiar os seus temas, mantenha a pasta `user-theme-art/` junto de `user-themes.json`.
 
 ## Feriados e CSV
 

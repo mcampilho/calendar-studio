@@ -234,6 +234,82 @@ let originalArtwork = {};
 let artworkMonth = "1";
 let artworkURL;
 let themeSavePending = false;
+let themePage = 0;
+let themePreviewRevision = 0;
+let themePreviewTimer;
+const encodedThemeImages = new WeakMap();
+
+function themePageForMonth(month) {
+  return Math.floor((Number(month) - 1) / config.layouts[byId("layout").value][0]);
+}
+
+function selectThemeTab(tab) {
+  for (const id of ["themeStyleTab", "themeArtTab"]) {
+    const button = byId(id);
+    const active = id === tab;
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+    byId(button.getAttribute("aria-controls")).hidden = !active;
+  }
+}
+
+for (const id of ["themeStyleTab", "themeArtTab"]) {
+  byId(id).addEventListener("click", () => selectThemeTab(id));
+  byId(id).addEventListener("keydown", event => {
+    if (!config.themeArtwork || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    let next;
+    if (event.key === "Home") next = "themeStyleTab";
+    else if (event.key === "End") next = "themeArtTab";
+    else next = id === "themeStyleTab" ? "themeArtTab" : "themeStyleTab";
+    selectThemeTab(next);
+    byId(next).focus();
+  });
+}
+
+function queueThemePreview() {
+  if (!byId("editor").open) return;
+  const revision = ++themePreviewRevision;
+  clearTimeout(themePreviewTimer);
+  themePreviewTimer = setTimeout(() => refreshThemePreview(revision), 220);
+}
+
+async function refreshThemePreview(revision) {
+  try {
+    const request = await data();
+    request.page = themePage;
+    request.style = readStyle();
+    if (config.themeArtwork) {
+      request.themeDraft = {inheritArtwork: byId("themeInherit").checked, artwork: await editedArtwork()};
+      request.focus = Object.fromEntries(Object.entries(request.focus).filter(([slot]) => focusFile(slot)));
+    }
+    if (revision !== themePreviewRevision || !byId("editor").open) return;
+    const result = await (await post("/preview", request)).json();
+    if (revision !== themePreviewRevision || !byId("editor").open) return;
+    themePage = result.page;
+    const image = byId("themePreviewImage");
+    image.src = "data:image/jpeg;base64," + result.image;
+    image.hidden = false;
+    byId("themePreviewPage").textContent = (themePage + 1) + " / " + result.count;
+    byId("themePreviewPrev").disabled = themePage === 0;
+    byId("themePreviewNext").disabled = themePage + 1 >= result.count;
+    byId("themePreviewStatus").textContent = "";
+  } catch (error) {
+    if (revision === themePreviewRevision && byId("editor").open) {
+      byId("themePreviewStatus").textContent = error.message;
+    }
+  }
+}
+
+for (const [id, delta] of [["themePreviewPrev", -1], ["themePreviewNext", 1]]) {
+  byId(id).addEventListener("click", () => {
+    themePage += delta;
+    queueThemePreview();
+  });
+}
+byId("themeStyle").addEventListener("input", queueThemePreview);
+byId("themeStyle").addEventListener("change", queueThemePreview);
+byId("themeInherit").addEventListener("change", queueThemePreview);
 
 function releaseArtworkURL() {
   if (artworkURL) URL.revokeObjectURL(artworkURL);
@@ -241,6 +317,8 @@ function releaseArtworkURL() {
 }
 
 function renderArtworkEditor() {
+  themePage = themePageForMonth(artworkMonth);
+  queueThemePreview();
   const item = editorArtwork[artworkMonth];
   for (const button of byId("themeMonths").children) {
     const month = button.value;
@@ -295,6 +373,8 @@ function setArtworkFocus(point) {
   const item = editorArtwork[artworkMonth];
   if (item) editorArtwork[artworkMonth] = {...item, focus: point};
   updateArtworkCrops();
+  themePage = themePageForMonth(artworkMonth);
+  queueThemePreview();
 }
 
 byId("themeArtImage").addEventListener("load", updateArtworkCrops);
@@ -335,7 +415,11 @@ byId("themeImageBatch").addEventListener("change", event => {
   byId("themeStatus").textContent = "";
   renderArtworkEditor();
 });
-byId("editor").addEventListener("close", releaseArtworkURL);
+byId("editor").addEventListener("close", () => {
+  clearTimeout(themePreviewTimer);
+  themePreviewRevision++;
+  releaseArtworkURL();
+});
 
 async function encodeThemeImage(file) {
   const image = await createImageBitmap(file);
@@ -356,10 +440,19 @@ async function encodeThemeImage(file) {
 
 async function editedArtwork() {
   const changes = {};
-  for (const month of new Set([...Object.keys(editorArtwork), ...Object.keys(originalArtwork)])) {
-    const item = editorArtwork[month];
-    if (item === originalArtwork[month]) continue;
-    changes[month] = item ? {focus: item.focus, upload: item.file ? await encodeThemeImage(item.file) : ""} : null;
+  const artwork = editorArtwork;
+  const original = originalArtwork;
+  const edited = Object.entries({...original, ...artwork}).filter(([month]) => artwork[month] !== original[month]);
+  for (const [month] of edited) {
+    const item = artwork[month];
+    if (!item) {
+      changes[month] = null;
+    } else {
+      if (item.file && !encodedThemeImages.has(item.file)) {
+        encodedThemeImages.set(item.file, encodeThemeImage(item.file));
+      }
+      changes[month] = {focus: item.focus, upload: item.file ? await encodedThemeImages.get(item.file) : ""};
+    }
   }
   return changes;
 }
@@ -368,9 +461,7 @@ function editTheme() {
   const style = draft || config.themes[byId("theme").value];
   options("shape", config.shapes.map(n => [n, t(n)]), style.shape);
   options("font", config.fonts.map(n => [n, n]), style.font);
-  const fields = [...Object.entries(colorLabels).map(([key, name]) => [key, t(name), style[key]]),
-    ...style.months.map((value, i) => [String(i), config.months[i + 1], value])];
-  byId("colors").replaceChildren(...fields.map(([key, name, value]) => {
+  const colorField = ([key, name, value]) => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "color";
@@ -378,15 +469,28 @@ function editTheme() {
     input.value = "#" + value;
     label.append(document.createTextNode(name), input);
     return label;
-  }));
+  };
+  byId("colors").replaceChildren(...Object.entries(colorLabels)
+    .map(([key, name]) => colorField([key, t(name), style[key]])));
+  byId("monthColors").replaceChildren(...style.months
+    .map((value, i) => colorField([String(i), config.months[i + 1], value])));
   byId("newName").value = "";
   byId("themeStatus").textContent = "";
-  byId("themeArtwork").hidden = !config.themeArtwork;
+  byId("themePreviewStatus").textContent = "";
+  byId("themePreviewImage").alt = t("Pré-visualização");
+  byId("themePreviewImage").hidden = true;
+  byId("themePreviewPage").textContent = "";
+  byId("themePreviewPrev").disabled = true;
+  byId("themePreviewNext").disabled = true;
+  byId("themePreviewPrev").setAttribute("aria-label", "‹ " + t("Pré-visualização"));
+  byId("themePreviewNext").setAttribute("aria-label", t("Pré-visualização") + " ›");
+  byId("themeArtTab").hidden = !config.themeArtwork;
+  selectThemeTab("themeStyleTab");
   if (config.themeArtwork) {
     const source = config.themes[byId("theme").value];
     originalArtwork = source.artwork || {};
     editorArtwork = {...originalArtwork};
-    artworkMonth = "1";
+    artworkMonth = String(Math.min(page * config.layouts[byId("layout").value][0] + 1, 12));
     byId("themeInherit").checked = Boolean(source.collection);
     byId("themeInheritRow").hidden = !source.collection;
     byId("themeMonths").replaceChildren(...Object.keys(config.months).map(month => {
@@ -399,7 +503,9 @@ function editTheme() {
     }));
     renderArtworkEditor();
   }
+  themePage = page;
   byId("editor").showModal();
+  queueThemePreview();
 }
 
 function readStyle() {

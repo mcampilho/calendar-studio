@@ -7,6 +7,8 @@ LANGUAGE_CODES = dict(zip(("pt","en","es","fr","de","it"),
 
 _ROWS = """
 Estúdio de Calendários|calendar-studio|calendar-studio|calendar-studio|calendar-studio|calendar-studio
+Cores do calendário|Calendar colours|Colores del calendario|Couleurs du calendrier|Kalenderfarben|Colori del calendario
+Cores dos meses|Month colours|Colores de los meses|Couleurs des mois|Monatsfarben|Colori dei mesi
 Estilo|Style|Estilo|Style|Stil|Stile
 Usar imagens da coleção nos meses sem imagem própria|Use collection images in months without a custom image|Usar imágenes de la colección en meses sin imagen propia|Utiliser les images de la collection pour les mois sans image personnalisée|Sammlungsbilder für Monate ohne eigenes Bild verwenden|Usa le immagini della raccolta per i mesi senza immagine personalizzata
 Importar 12 imagens por ordem do nome…|Import 12 images in filename order…|Importar 12 imágenes por orden de nombre…|Importer 12 images par ordre de nom…|12 Bilder nach Dateiname importieren…|Importa 12 immagini in ordine di nome…
