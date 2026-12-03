@@ -16,7 +16,9 @@ from exporters import EXPORTERS
 from localization import LANGUAGE_CODES, TABLE, translate, ui_code
 from calendar_model import ART_COLLECTIONS, ART_FOCUS, Design, LANG, LAYOUT, PAPER, countries, image_stream, read_holidays, region_labels, render, supported
 from calendar_model import theme_labels, theme_names, theme_settings
-from theme_store import FONTS, SHAPES, normalize_theme, save_theme
+from PIL import Image
+
+from theme_store import FONTS, SHAPES, artwork_path, normalize_theme, save_theme, store_artwork
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 36 * 1024 * 1024
@@ -40,7 +42,8 @@ def create_design(payload, language):
     name = payload["theme"]
     selection = theme_settings(name)
     if payload.get("style"):
-        selection = normalize_theme({**payload["style"], "collection": selection["collection"]})
+        selection = normalize_theme({**selection, **payload["style"], "collection": selection["collection"],
+                                     "artwork": selection.get("artwork", {})})
     lang, layout, paper = (payload[key] for key in ("lang", "layout", "paper"))
     if lang not in LANG or layout not in LAYOUT or paper not in PAPER:
         raise ValueError("Invalid language, layout or paper")
@@ -102,6 +105,14 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/art":
             params = parse_qs(url.query)
+            image_id = params.get("image", [""])[0]
+            if image_id:
+                path = artwork_path(image_id)
+                if path and path.is_file():
+                    self.send(path.read_bytes(), "image/jpeg")
+                else:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                return
             folder = params.get("collection", [""])[0]
             month = params.get("month", [""])[0]
             if folder in ART_COLLECTIONS.values() and month in {f"{i:02}" for i in range(1, 13)}:
@@ -115,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             from babel.dates import get_month_names
             from calendar_studio import PRESETS
             code = ui_code(parse_qs(url.query).get("ui", [self.server.language])[0])
-            self.json(dict(ui=code, appearance=self.server.appearance, strings={key: translate(code, key) for key in TABLE},
+            self.json(dict(ui=code, appearance=self.server.appearance, themeArtwork=True, strings={key: translate(code, key) for key in TABLE},
                            uiLanguages=LANGUAGE_CODES, languages=list(LANG), countries=countries(code),
                            regions=supported(), regionLabels={"PT": region_labels("PT", code)},
                            layouts=dict(LAYOUT), papers=list(PAPER), presets=PRESETS,
@@ -143,7 +154,20 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if self.path == "/theme":
                 existing = theme_settings(payload["source"])
-                style = {**payload["style"], "collection": existing["collection"]}
+                artwork = existing.get("artwork", {}).copy()
+                collection = existing["collection"] if payload.get("inheritArtwork") is not False else ""
+                changes = payload.get("artwork", {})
+                if not isinstance(changes, dict) or set(changes) - {str(month) for month in range(1, 13)}:
+                    raise ValueError("Invalid artwork months")
+                for month, change in changes.items():
+                    if change is None:
+                        artwork.pop(month, None)
+                    else:
+                        image_id = artwork.get(month, {}).get("image")
+                        if change.get("upload"):
+                            image_id = store_artwork(upload(change["upload"]))
+                        artwork[month] = {"image": image_id, "focus": change.get("focus")}
+                style = {**payload["style"], "collection": collection, "artwork": artwork}
                 name = save_theme(payload["name"], style, replace=payload.get("replace") is True
                                   and payload["name"] == payload["source"])
                 self.json(dict(name=name, style=theme_settings(name), themeLabels=theme_labels(ui_code(payload.get("ui")))))
@@ -163,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                 target = BytesIO()
                 writer(design, target)
                 self.send(target.getvalue(), MIMES[kind], filename=filename)
-        except (ValueError, KeyError, TypeError, OSError, binascii.Error) as exc:
+        except (ValueError, KeyError, TypeError, OSError, AttributeError, Image.DecompressionBombError, binascii.Error) as exc:
             self.json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
 
 

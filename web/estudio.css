@@ -52,3 +52,12 @@ dialog::backdrop{background:#17291ebb}
   border-radius:50%;box-shadow:0 0 0 2px #17231d;pointer-events:none;transform:translate(-50%,-50%)}
 #focusDialog p {margin:0}
 #focusAxes[hidden] {display:none}
+
+.theme-months { display:grid; grid-template-columns:repeat(auto-fit,minmax(6rem,1fr)); gap:.35rem; margin:.6rem 0; }
+.theme-months button[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:-3px; }
+.theme-art-preview { display:flex; align-items:flex-start; gap:.65rem; }
+#themeArtStage { position:relative; flex:0 1 auto; }
+#themeArtImage { display:block; max-width:100%; max-height:235px; cursor:crosshair; }
+#themeArtMarker { position:absolute; width:15px; height:15px; border:2px solid white; box-shadow:0 0 0 2px #111; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; }
+.theme-crops canvas { display:block; max-width:100%; margin:0 auto .35rem; }
+#themeInheritRow[hidden] { display:none; }

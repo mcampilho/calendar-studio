@@ -157,11 +157,16 @@ function focusFile(slot) {
   return byId(slot === "0" ? "cover" : "photo" + slot).files[0];
 }
 
+const themeImageURL = image => "/art?image=" + encodeURIComponent(image);
+
 function activeFocus(slot) {
   if (focus[slot]) return focus[slot];
-  const folder = config.art[config.themes[byId("theme").value].collection];
+  if (focusFile(slot)) return [.5, .5];
+  const style = config.themes[byId("theme").value];
+  const folder = config.art[style.collection];
   const month = slot === "0" ? 5 : Number(slot);
-  return (!focusFile(slot) && config.artFocus[folder]?.[month-1]) || [.5, .5];
+  const ownImage = style.artwork?.[month];
+  return (ownImage ? ownImage.focus : config.artFocus[folder]?.[month-1]) || [.5, .5];
 }
 
 function showMarker(point) {
@@ -175,11 +180,14 @@ function showMarker(point) {
 function showFocusImage() {
   const slot = byId("focusSlot").value;
   const file = focusFile(slot);
-  const folder = config.art[config.themes[byId("theme").value].collection];
+  const style = config.themes[byId("theme").value];
+  const folder = config.art[style.collection];
   const month = slot === "0" ? "05" : slot.padStart(2, "0");
+  const ownImage = style.artwork?.[Number(month)];
   if (focusObjectUrl) URL.revokeObjectURL(focusObjectUrl);
   focusObjectUrl = file ? URL.createObjectURL(file) : undefined;
-  const src = focusObjectUrl || (folder && "/art?collection=" + encodeURIComponent(folder) + "&month=" + month);
+  const src = focusObjectUrl || (ownImage && themeImageURL(ownImage.image)) ||
+    (folder && "/art?collection=" + encodeURIComponent(folder) + "&month=" + month);
   byId("focusStage").hidden = !src;
   byId("focusAxes").hidden = !src;
   byId("focusEmpty").hidden = Boolean(src);
@@ -221,6 +229,141 @@ byId("resetFocus").addEventListener("click", () => {
   schedule();
 });
 
+let editorArtwork = {};
+let originalArtwork = {};
+let artworkMonth = "1";
+let artworkURL;
+let themeSavePending = false;
+
+function releaseArtworkURL() {
+  if (artworkURL) URL.revokeObjectURL(artworkURL);
+  artworkURL = undefined;
+}
+
+function renderArtworkEditor() {
+  const item = editorArtwork[artworkMonth];
+  for (const button of byId("themeMonths").children) {
+    const month = button.value;
+    button.textContent = config.months[month] + (editorArtwork[month] ? " ✓" : "");
+    button.setAttribute("aria-pressed", String(month === artworkMonth));
+  }
+  releaseArtworkURL();
+  const image = byId("themeArtImage");
+  artworkURL = item?.file ? URL.createObjectURL(item.file) : undefined;
+  const src = artworkURL || (item?.image && themeImageURL(item.image));
+  byId("themeArtStage").hidden = !src;
+  byId("themeArtAxes").hidden = !src;
+  byId("themeArtCrops").hidden = true;
+  byId("themeArtEmpty").hidden = Boolean(src);
+  byId("themeRemove").disabled = !item;
+  byId("themeReset").disabled = !item;
+  if (src) {
+    image.alt = config.months[artworkMonth];
+    image.src = src;
+    if (image.complete) updateArtworkCrops();
+  } else {
+    image.removeAttribute("src");
+  }
+}
+
+function updateArtworkCrops() {
+  const image = byId("themeArtImage");
+  const item = editorArtwork[artworkMonth];
+  if (!item || !image.naturalWidth) return;
+  const [x, y] = item.focus || [.5, .5];
+  byId("themeArtMarker").style.left = (100 * x) + "%";
+  byId("themeArtMarker").style.top = (100 * y) + "%";
+  byId("themeArtX").value = Math.round(x * 1000);
+  byId("themeArtY").value = Math.round(y * 1000);
+  byId("themeArtCrops").hidden = false;
+  for (const id of ["themeCropWide", "themeCropTall"]) {
+    const canvas = byId(id);
+    const {width, height} = canvas;
+    const iw = image.naturalWidth, ih = image.naturalHeight;
+    const scale = Math.max(width / iw, height / ih);
+    const w = width / scale, h = height / scale;
+    const left = Math.min(Math.max(iw * x - w / 2, 0), Math.max(0, iw - w));
+    const top = Math.min(Math.max(ih * y - h / 2, 0), Math.max(0, ih - h));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(image, left, top, w, h, 0, 0, width, height);
+  }
+}
+
+function setArtworkFocus(point) {
+  const item = editorArtwork[artworkMonth];
+  if (item) editorArtwork[artworkMonth] = {...item, focus: point};
+  updateArtworkCrops();
+}
+
+byId("themeArtImage").addEventListener("load", updateArtworkCrops);
+byId("themeArtImage").addEventListener("click", event => {
+  const rect = event.target.getBoundingClientRect();
+  const clamp = value => Math.max(0, Math.min(1, value));
+  setArtworkFocus([clamp((event.clientX - rect.left) / rect.width),
+    clamp((event.clientY - rect.top) / rect.height)]);
+});
+for (const id of ["themeArtX", "themeArtY"]) {
+  byId(id).addEventListener("input", () =>
+    setArtworkFocus([byId("themeArtX").value / 1000, byId("themeArtY").value / 1000]));
+}
+byId("themeReset").addEventListener("click", () => setArtworkFocus(null));
+byId("themeRemove").addEventListener("click", () => {
+  delete editorArtwork[artworkMonth];
+  renderArtworkEditor();
+});
+byId("themeImageFile").addEventListener("change", event => {
+  const input = event.target;
+  const file = input.files[0];
+  if (file) {
+    editorArtwork[artworkMonth] = {file, focus: null};
+    renderArtworkEditor();
+  }
+  input.value = "";
+});
+byId("themeImageBatch").addEventListener("change", event => {
+  const input = event.target;
+  const files = Array.from(input.files);
+  input.value = "";
+  if (files.length !== 12) {
+    byId("themeStatus").textContent = t("Selecione exatamente 12 imagens.");
+    return;
+  }
+  files.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase(), "en", {numeric: false}));
+  editorArtwork = Object.fromEntries(files.map((file, index) => [index + 1, {file, focus: null}]));
+  byId("themeStatus").textContent = "";
+  renderArtworkEditor();
+});
+byId("editor").addEventListener("close", releaseArtworkURL);
+
+async function encodeThemeImage(file) {
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1800 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", .94).split(",", 2)[1];
+  } finally {
+    image.close();
+  }
+}
+
+async function editedArtwork() {
+  const changes = {};
+  for (const month of new Set([...Object.keys(editorArtwork), ...Object.keys(originalArtwork)])) {
+    const item = editorArtwork[month];
+    if (item === originalArtwork[month]) continue;
+    changes[month] = item ? {focus: item.focus, upload: item.file ? await encodeThemeImage(item.file) : ""} : null;
+  }
+  return changes;
+}
+
 function editTheme() {
   const style = draft || config.themes[byId("theme").value];
   options("shape", config.shapes.map(n => [n, t(n)]), style.shape);
@@ -238,6 +381,24 @@ function editTheme() {
   }));
   byId("newName").value = "";
   byId("themeStatus").textContent = "";
+  byId("themeArtwork").hidden = !config.themeArtwork;
+  if (config.themeArtwork) {
+    const source = config.themes[byId("theme").value];
+    originalArtwork = source.artwork || {};
+    editorArtwork = {...originalArtwork};
+    artworkMonth = "1";
+    byId("themeInherit").checked = Boolean(source.collection);
+    byId("themeInheritRow").hidden = !source.collection;
+    byId("themeMonths").replaceChildren(...Object.keys(config.months).map(month => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.value = month;
+      button.addEventListener("click", () => { artworkMonth = month; renderArtworkEditor(); });
+      return button;
+    }));
+    renderArtworkEditor();
+  }
   byId("editor").showModal();
 }
 
@@ -248,18 +409,28 @@ function readStyle() {
 }
 
 async function saveTheme(replace) {
+  if (themeSavePending) return;
   const source = byId("theme").value;
   const name = replace ? source : byId("newName").value.trim();
+  const payload = {name, source, replace, ui: config.ui, style: readStyle()};
+  themeSavePending = true;
   try {
-    const result = await (await post("/theme", {name, source, replace, ui: config.ui, style: readStyle()})).json();
+    if (config.themeArtwork) {
+      payload.inheritArtwork = byId("themeInherit").checked;
+      payload.artwork = await editedArtwork();
+    }
+    const result = await (await post("/theme", payload)).json();
     config.themes[result.name] = result.style;
     config.themeLabels = result.themeLabels;
     options("theme", Object.entries(config.themeLabels), result.name);
     draft = undefined;
+    for (const slot of Object.keys(focus)) if (!focusFile(slot)) delete focus[slot];
     byId("editor").close();
     schedule();
   } catch (error) {
     byId("themeStatus").textContent = error.message;
+  } finally {
+    themeSavePending = false;
   }
 }
 

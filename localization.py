@@ -7,6 +7,13 @@ LANGUAGE_CODES = dict(zip(("pt","en","es","fr","de","it"),
 
 _ROWS = """
 Estúdio de Calendários|calendar-studio|calendar-studio|calendar-studio|calendar-studio|calendar-studio
+Estilo|Style|Estilo|Style|Stil|Stile
+Usar imagens da coleção nos meses sem imagem própria|Use collection images in months without a custom image|Usar imágenes de la colección en meses sin imagen propia|Utiliser les images de la collection pour les mois sans image personnalisée|Sammlungsbilder für Monate ohne eigenes Bild verwenden|Usa le immagini della raccolta per i mesi senza immagine personalizzata
+Importar 12 imagens por ordem do nome…|Import 12 images in filename order…|Importar 12 imágenes por orden de nombre…|Importer 12 images par ordre de nom…|12 Bilder nach Dateiname importieren…|Importa 12 immagini in ordine di nome…
+Selecione exatamente 12 imagens.|Select exactly 12 images.|Selecciona exactamente 12 imágenes.|Sélectionnez exactement 12 images.|Wählen Sie genau 12 Bilder aus.|Seleziona esattamente 12 immagini.
+Escolher imagem…|Choose image…|Elegir imagen…|Choisir une image…|Bild auswählen…|Scegli immagine…
+Remover imagem|Remove image|Quitar imagen|Retirer l’image|Bild entfernen|Rimuovi immagine
+As imagens e o foco são guardados com o tema.|Images and focal points are saved with the theme.|Las imágenes y los puntos focales se guardan con el tema.|Les images et les points focaux sont enregistrés avec le thème.|Bilder und Fokuspunkte werden mit dem Thema gespeichert.|Le immagini e i punti focali vengono salvati con il tema.
 Ponto de foco|Focal point|Punto focal|Point focal|Fokuspunkt|Punto focale
 Clique na parte da imagem que quer manter visível.|Click the part of the image you want to keep visible.|Haz clic en la parte de la imagen que quieres mantener visible.|Cliquez sur la partie de l’image à garder visible.|Klicken Sie auf den Bildbereich, der sichtbar bleiben soll.|Fai clic sulla parte dell’immagine da mantenere visibile.
 Repor foco|Reset focus|Restablecer foco|Réinitialiser le point focal|Fokus zurücksetzen|Ripristina punto focale

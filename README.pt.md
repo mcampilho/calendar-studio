@@ -47,6 +47,8 @@ A pré-visualização e o PDF recortam as imagens pelo contorno superior dos cí
 
 Use **Ponto de foco** para escolher a capa ou um mês e clicar no motivo que quer manter visível. Funciona nas ilustrações incluídas e nas imagens importadas. O ponto escolhido é usado na pré-visualização e nas exportações da sessão. **Repor foco** volta ao recorte original.
 
+Nas versões desktop e web local, abra **Editar tema → Imagens dos meses** para escolher uma imagem e um ponto de foco para cada mês. As pré-visualizações mostram os recortes horizontal e vertical. Desmarque a opção de usar a coleção para criar um tema só com as suas imagens e guarde-o como novo ou atualiza o tema escolhido. Ao copiar os seus temas, mantenha a pasta `user-theme-art/` junto de `user-themes.json`.
+
 ## Feriados e CSV
 
 O calendário gregoriano proléptico aceita anos de 1 a 9999. A cobertura automática dos feriados depende do país, região e ano na biblioteca [python-holidays](https://holidays.readthedocs.io/). Importe um CSV em UTF-8 para acrescentar feriados locais ou substituir o nome de uma data.

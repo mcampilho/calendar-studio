@@ -39,6 +39,21 @@
 <div class="toolbar"><h2 data-t="Editar tema…">Editar tema…</h2><button class="secondary" value="close" data-t="Fechar">Fechar</button></div>
 <div class="pair"><label><span data-t="Fonte">Fonte</span><select id="font"></select></label><label><span data-t="Forma dos meses">Forma dos meses</span><select id="shape"></select></label></div>
 <div id="colors"></div>
+<details id="themeArtwork" hidden>
+<summary data-t="Imagens dos meses">Imagens dos meses</summary>
+<label class="check" id="themeInheritRow"><input type="checkbox" id="themeInherit"><span data-t="Usar imagens da coleção nos meses sem imagem própria">Usar imagens da coleção nos meses sem imagem própria</span></label>
+<div id="themeMonths" class="theme-months"></div>
+<label><span data-t="Importar 12 imagens por ordem do nome…">Importar 12 imagens por ordem do nome…</span><input type="file" id="themeImageBatch" accept="image/*" multiple></label>
+<label><span data-t="Escolher imagem…">Escolher imagem…</span><input type="file" id="themeImageFile" accept="image/*"></label>
+<div class="theme-art-preview">
+<div id="themeArtStage" hidden><img id="themeArtImage" alt=""><span id="themeArtMarker" aria-hidden="true"></span></div>
+<div class="theme-crops" id="themeArtCrops" hidden><canvas id="themeCropWide" width="160" height="52"></canvas><canvas id="themeCropTall" width="55" height="125"></canvas></div>
+</div>
+<p id="themeArtEmpty" data-t="Sem imagem para ajustar.">Sem imagem para ajustar.</p>
+<div class="pair" id="themeArtAxes" hidden><label>X <input id="themeArtX" type="range" min="0" max="1000"></label><label>Y <input id="themeArtY" type="range" min="0" max="1000"></label></div>
+<div class="theme-actions"><button class="secondary" type="button" id="themeRemove" data-t="Remover imagem">Remover imagem</button><button class="secondary" type="button" id="themeReset" data-t="Repor foco">Repor foco</button></div>
+<p data-t="As imagens e o foco são guardados com o tema.">As imagens e o foco são guardados com o tema.</p>
+</details>
 <div class="theme-actions"><button type="button" id="apply" data-t="Aplicar">Aplicar</button><button type="button" id="overwrite" data-t="Guardar no tema">Guardar no tema</button></div>
 <label><span data-t="Nome do tema">Nome do tema</span><input id="newName" maxlength="60"></label>
 <button type="button" id="saveNew" data-t="Guardar como novo…">Guardar como novo…</button>

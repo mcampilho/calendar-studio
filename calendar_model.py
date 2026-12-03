@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from art_themes import SEASONAL_ART, SEASONAL_SWATCH
 from localization import translate
-from theme_store import read_themes
+from theme_store import artwork_path, read_themes
 
 ROOT = Path(__file__).resolve().parent
 LANG = {
@@ -274,7 +274,18 @@ class Design:
         grid = calendar.Calendar(self.first).monthdayscalendar(self.year, month)
         return grid + [[0] * 7 for _ in range(6 - len(grid))]
 
+    def theme_artwork(self, month):
+        item = self.style.get("artwork", {}).get(str(month))
+        if item:
+            path = artwork_path(item["image"])
+            if path.is_file():
+                return path, item.get("focus")
+        return None, None
+
     def illustration(self, month):
+        path, _ = self.theme_artwork(month)
+        if path:
+            return path
         collection = self.style["collection"]
         folder = ART_COLLECTIONS.get(collection)
         if folder:
@@ -289,9 +300,12 @@ class Design:
         return self.photos.get(month) or self.illustration(month)
 
     def focused(self, source, slot):
-        if source and slot in self.focus:
-            return FocusedPhoto(source, self.focus[slot])
-        return source
+        point = self.focus.get(slot)
+        if source and point is None:
+            path, saved = self.theme_artwork(slot or 5)
+            if path == source:
+                point = saved
+        return FocusedPhoto(source, point) if source and point is not None else source
 
     @property
     def banner(self):

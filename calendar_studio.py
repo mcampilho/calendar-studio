@@ -11,9 +11,9 @@ from PIL import Image, ImageOps, ImageTk
 
 from appearance import APPEARANCES, system_appearance
 from exporters import EXPORTERS, export
-from calendar_model import Design, LANG, LAYOUT, PAPER, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus
+from calendar_model import Design, LANG, LAYOUT, PAPER, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus, FocusedPhoto, photo
 from localization import LANGUAGE_CODES, translate, ui_code
-from theme_store import SHAPES, FONTS, save_theme
+from theme_store import SHAPES, FONTS, artwork_path, save_theme, store_artwork
 
 IMAGES = [("Imagens", "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff")]
 UI_PALETTES = {
@@ -244,8 +244,13 @@ class Studio:
         dialog = tk.Toplevel(self.window)
         dialog.title(title)
         dialog.transient(self.window)
-        body = ttk.Frame(dialog, padding=18)
-        body.pack(fill="both", expand=True)
+        notebook = ttk.Notebook(dialog)
+        notebook.pack(fill="both", expand=True, padx=14, pady=10)
+        body = ttk.Frame(notebook, padding=12)
+        artwork_tab = ttk.Frame(notebook, padding=12)
+        notebook.add(body, text=self.t("Estilo"))
+        notebook.add(artwork_tab, text=self.t("Imagens dos meses"))
+        dialog.grab_set()
         data = self.override or theme_settings(self.theme_keys[self.theme.get()])
         family = tk.StringVar(value=data["font"])
         shape = tk.StringVar(value=self.t(data["shape"]))
@@ -283,10 +288,15 @@ class Studio:
         for index, value in enumerate(data["months"]):
             add_color(index, value, names[index + 1].capitalize(), months, index % 4, (index // 4) * 2)
 
+        saved_art = {int(month): (artwork_path(item["image"]), item.get("focus"), item["image"])
+                     for month, item in data.get("artwork", {}).items()}
+        keep_collection = tk.BooleanVar(value=bool(data["collection"]))
+        self.theme_art_editor(artwork_tab, dialog, names, saved_art, keep_collection, bool(data["collection"]))
+
         def settings():
             result = {key: value.get() for key, value in colors.items() if isinstance(key, str)}
             result.update(font=family.get(), shape=shapes[shape.get()], collection=data["collection"],
-                          months=[colors[i].get() for i in range(12)])
+                          months=[colors[i].get() for i in range(12)], artwork=data.get("artwork", {}))
             return result
 
         def apply():
@@ -300,20 +310,140 @@ class Studio:
                 if not name:
                     return
             try:
-                name = save_theme(name, settings(), replace=not as_new)
+                values = settings()
+                values["collection"] = data["collection"] if keep_collection.get() else ""
+                values["artwork"] = {
+                    str(month): {"image": image_id or store_artwork(source), "focus": point}
+                    for month, (source, point, image_id) in saved_art.items()
+                }
+                name = save_theme(name, values, replace=not as_new)
                 labels = theme_labels(self.language)
                 self.theme_keys = {label: key for key, label in labels.items()}
                 self.theme_box.configure(values=list(self.theme_keys))
                 self.theme.set(labels[name])
+                dialog.destroy()
                 self.schedule()
-            except (OSError, ValueError) as exc:
+            except (OSError, ValueError, Image.DecompressionBombError) as exc:
                 messagebox.showerror(title, str(exc), parent=dialog)
 
+        actions = ttk.Frame(dialog, padding=(14, 0, 14, 12))
+        actions.pack(fill="x")
         for col, (label, action) in enumerate((
             ("Aplicar", apply), ("Guardar no tema", lambda: save(False)),
             ("Guardar como novo…", lambda: save(True))
         )):
-            ttk.Button(body, text=self.t(label), command=action).grid(row=9, column=col, padx=4, pady=5)
+            ttk.Button(actions, text=self.t(label), command=action).grid(row=0, column=col, padx=4, pady=5)
+
+    def theme_art_editor(self, body, dialog, names, artwork, keep_collection, has_collection):
+        month = tk.IntVar(value=1)
+        if has_collection:
+            ttk.Checkbutton(body, text=self.t("Usar imagens da coleção nos meses sem imagem própria"),
+                            variable=keep_collection).pack(anchor="w")
+        months = ttk.Frame(body)
+        months.pack(fill="x", pady=6)
+        buttons = {}
+        for number in range(1, 13):
+            button = ttk.Radiobutton(months, variable=month, value=number, command=lambda: draw())
+            button.grid(row=(number - 1) // 4, column=(number - 1) % 4, sticky="w", padx=5)
+            buttons[number] = button
+        ttk.Label(body, text=self.t("Clique na parte da imagem que quer manter visível.")).pack(anchor="w")
+        preview = ttk.Frame(body)
+        preview.pack(fill="x", pady=6)
+        canvas = tk.Canvas(preview, width=320, height=235, highlightthickness=0,
+                           bg=UI_PALETTES[self.appearance]["stage"])
+        canvas.pack(side="left")
+        crops = ttk.Frame(preview, padding=(10, 0, 0, 0))
+        crops.pack(side="left", anchor="n")
+        horizontal = ttk.Label(crops)
+        vertical = ttk.Label(crops)
+        horizontal.pack()
+        vertical.pack(pady=(6, 0))
+        bounds = None
+        ttk.Label(body, text=self.t("As imagens e o foco são guardados com o tema.")).pack(anchor="w")
+        status = ttk.Label(body)
+        status.pack(anchor="w")
+
+        def draw():
+            nonlocal bounds
+            bounds = None
+            canvas.delete("all")
+            horizontal.configure(image="")
+            vertical.configure(image="")
+            for number, button in buttons.items():
+                button.configure(text=names[number].capitalize() + (" ✓" if number in artwork else ""))
+            item = artwork.get(month.get())
+            if not item:
+                canvas.create_text(160, 117, text=self.t("Sem imagem para ajustar."),
+                                   fill=UI_PALETTES[self.appearance]["ink"])
+                return
+            source, point, _ = item
+            try:
+                with Image.open(source) as raw:
+                    picture = ImageOps.exif_transpose(raw)
+                    picture.thumbnail((320, 235))
+                    canvas.picture = ImageTk.PhotoImage(picture)
+                w, h = picture.size
+                x, y = (320-w)/2, (235-h)/2
+                bounds = (x, y, w, h)
+                canvas.create_image(x, y, image=canvas.picture, anchor="nw")
+                fx, fy = point or (.5, .5)
+                cx, cy = x+w*fx, y+h*fy
+                canvas.create_oval(cx-6, cy-6, cx+6, cy+6, outline="black", width=4)
+                canvas.create_oval(cx-6, cy-6, cx+6, cy+6, outline="white", width=2)
+                focused = FocusedPhoto(source, (fx, fy))
+                for label, size in ((horizontal, (152, 49)), (vertical, (53, 142))):
+                    label.picture = ImageTk.PhotoImage(photo(focused, *size))
+                    label.configure(image=label.picture)
+            except (ValueError, OSError, Image.DecompressionBombError) as exc:
+                status.configure(text=str(exc))
+
+        def pick(event):
+            if bounds:
+                x, y, w, h = bounds
+                point = ((event.x-x)/w, (event.y-y)/h)
+                if all(0 <= value <= 1 for value in point):
+                    source, _, image_id = artwork[month.get()]
+                    artwork[month.get()] = source, point, image_id
+                    draw()
+
+        def choose():
+            path = filedialog.askopenfilename(parent=dialog, filetypes=IMAGES)
+            if path:
+                artwork[month.get()] = Path(path), None, None
+                status.configure(text="")
+                draw()
+
+        def choose_all():
+            paths = filedialog.askopenfilenames(parent=dialog, filetypes=IMAGES)
+            if not paths:
+                return
+            if len(paths) != 12:
+                status.configure(text=self.t("Selecione exatamente 12 imagens."))
+                return
+            ordered = sorted(map(Path, paths), key=lambda path: path.name.casefold())
+            artwork.update({index: (path, None, None) for index, path in enumerate(ordered, 1)})
+            status.configure(text="")
+            draw()
+
+        def remove():
+            artwork.pop(month.get(), None)
+            status.configure(text="")
+            draw()
+
+        def reset():
+            item = artwork.get(month.get())
+            if item:
+                artwork[month.get()] = item[0], None, item[2]
+                draw()
+
+        canvas.bind("<Button-1>", pick)
+        buttons_row = ttk.Frame(body)
+        buttons_row.pack(fill="x")
+        for label, command in (("Escolher imagem…", choose), ("Remover imagem", remove), ("Repor foco", reset)):
+            ttk.Button(buttons_row, text=self.t(label), command=command).pack(side="left", padx=3)
+        ttk.Button(body, text=self.t("Importar 12 imagens por ordem do nome…"), command=choose_all).pack(
+            anchor="w", pady=(6, 0))
+        draw()
 
     def apply_preset(self, _event=None):
         theme, layout = self.presets[self.preset.get()]
@@ -385,7 +515,7 @@ class Studio:
             x, y = (500 - w) / 2, (430 - h) / 2
             bounds = (x, y, w, h)
             canvas.create_image(x, y, image=canvas.picture, anchor="nw")
-            fx, fy = self.focus.get(slot, default_focus(source) or (.5, .5))
+            fx, fy = default_focus(design.focused(source, slot)) or (.5, .5)
             cx, cy = x + w * fx, y + h * fy
             canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#111111", width=4)
             canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#FFFFFF", width=2)
