@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from appearance import APPEARANCES
 from exporters import EXPORTERS
 from localization import LANGUAGE_CODES, TABLE, translate, ui_code
-from calendar_model import ART_COLLECTIONS, ART_FOCUS, Design, LANG, LAYOUT, PAPER, countries, image_stream, read_holidays, region_labels, render, supported
+from calendar_model import ART_COLLECTIONS, ART_FOCUS, Design, LANG, LAYOUT, PAPER, collection_artwork, countries, image_stream, read_holidays, region_labels, render, supported
 from calendar_model import theme_labels, theme_names, theme_settings
 from PIL import Image
 
@@ -31,7 +31,7 @@ def upload(encoded):
     return base64.b64decode(encoded, validate=True) if encoded else b""
 
 
-def edit_artwork(original, changes, import_image):
+def edit_artwork(original, changes, collection, import_image):
     if not isinstance(changes, dict) or set(changes) - {str(month) for month in range(1, 13)}:
         raise ValueError("Invalid artwork months")
     artwork = original.copy()
@@ -48,6 +48,10 @@ def edit_artwork(original, changes, import_image):
         image = artwork.get(month, {}).get("image")
         if change.get("upload"):
             image = import_image(upload(change["upload"]))
+        elif change.get("inherit"):
+            source = collection_artwork(collection, int(month))
+            if source:
+                image = import_image(source)
         if not image:
             raise ValueError("Missing theme image")
         artwork[month] = {"image": image, "focus": point}
@@ -55,7 +59,8 @@ def edit_artwork(original, changes, import_image):
 
 
 def preview_theme(design, draft):
-    artwork = edit_artwork(design.style.get("artwork", {}), draft.get("artwork", {}), lambda image: image)
+    artwork = edit_artwork(design.style.get("artwork", {}), draft.get("artwork", {}),
+                           design.style["collection"], lambda image: image)
     images = {}
     for month, item in artwork.items():
         image = item["image"]
@@ -193,7 +198,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/theme":
                 existing = theme_settings(payload["source"])
                 collection = existing["collection"] if payload.get("inheritArtwork") is not False else ""
-                artwork = edit_artwork(existing.get("artwork", {}), payload.get("artwork", {}), store_artwork)
+                artwork = edit_artwork(existing.get("artwork", {}), payload.get("artwork", {}),
+                                       existing["collection"], store_artwork)
                 style = {**payload["style"], "collection": collection, "artwork": artwork}
                 name = save_theme(payload["name"], style, replace=payload.get("replace") is True
                                   and payload["name"] == payload["source"])

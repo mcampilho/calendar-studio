@@ -86,3 +86,4 @@ dialog::backdrop{background:#17291ebb}
   .theme-live-preview {position:static}
   .theme-footer {flex-wrap:wrap}
 }
+.theme-preview-name {margin:0 0 7px;font-weight:650;overflow-wrap:anywhere}

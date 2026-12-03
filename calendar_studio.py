@@ -12,7 +12,7 @@ from PIL import Image, ImageOps, ImageTk
 
 from appearance import APPEARANCES, system_appearance
 from exporters import EXPORTERS, export
-from calendar_model import Design, LANG, LAYOUT, PAPER, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus, FocusedPhoto, photo
+from calendar_model import Design, LANG, LAYOUT, PAPER, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus, FocusedPhoto, collection_artwork, photo
 from localization import LANGUAGE_CODES, translate, ui_code
 from theme_store import SHAPES, FONTS, artwork_path, save_theme, store_artwork
 
@@ -281,7 +281,9 @@ class Studio:
         notebook.add(body, text=self.t("Estilo"))
         notebook.add(artwork_tab, text=self.t("Imagens dos meses"))
         dialog.grab_set()
-        data = self.override or theme_settings(self.theme_keys[self.theme.get()])
+        theme_label = self.theme.get()
+        theme_key = self.theme_keys[theme_label]
+        data = self.override or theme_settings(theme_key)
         family = tk.StringVar(value=data["font"])
         shape = tk.StringVar(value=self.t(data["shape"]))
         shapes = {self.t(item): item for item in SHAPES}
@@ -347,6 +349,8 @@ class Studio:
 
         preview_panel = ttk.LabelFrame(workspace, text=self.t("Pré-visualização"), padding=8)
         preview_panel.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
+        ttk.Label(preview_panel, text=theme_label, anchor="center", wraplength=320,
+                  font=("Segoe UI", 11, "bold")).pack(fill="x", pady=(0, 5))
         preview = ttk.Label(preview_panel, anchor="center")
         preview.pack(fill="both", expand=True)
         navigation = ttk.Frame(preview_panel)
@@ -401,7 +405,7 @@ class Studio:
         following.pack(side="left")
         months_per_page = LAYOUT[self.layout_labels[self.layout.get()]][0]
         selected_month = min(self.page * months_per_page + 1, 12)
-        self.theme_art_editor(artwork_tab, dialog, names, saved_art, keep_collection, bool(data["collection"]),
+        self.theme_art_editor(artwork_tab, dialog, names, saved_art, keep_collection, data["collection"],
                               selected_month, preview_month)
         for variable in (family, shape, keep_collection, *colors.values()):
             variable.trace_add("write", schedule_preview)
@@ -413,10 +417,10 @@ class Studio:
             self.override = settings()
             self.schedule()
 
-        new_name = tk.StringVar()
+        new_name = tk.StringVar(value=theme_label)
 
         def save(as_new):
-            name = new_name.get() if as_new else self.theme_keys[self.theme.get()]
+            name = new_name.get() if as_new else theme_key
             try:
                 values = settings()
                 values["collection"] = data["collection"] if keep_collection.get() else ""
@@ -446,10 +450,11 @@ class Studio:
             ttk.Button(actions, text=self.t(label), command=action).grid(
                 row=0, column=col if col < 2 else 5, padx=4, pady=5)
 
-    def theme_art_editor(self, body, dialog, names, artwork, keep_collection, has_collection,
+    def theme_art_editor(self, body, dialog, names, artwork, keep_collection, collection,
                          initial_month, preview_month):
         month = tk.IntVar(value=initial_month)
-        if has_collection:
+        built_in = {number: collection_artwork(collection, number) for number in range(1, 13)}
+        if collection:
             ttk.Checkbutton(body, text=self.t("Usar imagens da coleção nos meses sem imagem própria"),
                             variable=keep_collection).pack(anchor="w")
         months = ttk.Frame(body)
@@ -479,6 +484,15 @@ class Studio:
         status = ttk.Label(body)
         status.pack(anchor="w")
 
+        def selected_artwork():
+            number = month.get()
+            if number in artwork:
+                return artwork[number]
+            inherited = built_in[number] if keep_collection.get() else None
+            if inherited:
+                return inherited, default_focus(inherited), None
+            return None
+
         def draw():
             nonlocal bounds
             preview_month(month.get())
@@ -487,8 +501,11 @@ class Studio:
             horizontal.configure(image="")
             vertical.configure(image="")
             for number, button in buttons.items():
-                button.configure(text=names[number].capitalize() + (" ✓" if number in artwork else ""))
-            item = artwork.get(month.get())
+                has_image = number in artwork or (keep_collection.get() and built_in[number])
+                button.configure(text=names[number].capitalize() + (" ✓" if has_image else ""))
+            item = selected_artwork()
+            remove_button.configure(state="normal" if month.get() in artwork else "disabled")
+            reset_button.configure(state="normal" if month.get() in artwork else "disabled")
             if not item:
                 canvas.create_text(160, 117, text=self.t("Sem imagem para ajustar."),
                                    fill=UI_PALETTES[self.appearance]["ink"])
@@ -519,7 +536,7 @@ class Studio:
                 x, y, w, h = bounds
                 point = ((event.x-x)/w, (event.y-y)/h)
                 if all(0 <= value <= 1 for value in point):
-                    source, _, image_id = artwork[month.get()]
+                    source, _, image_id = selected_artwork()
                     artwork[month.get()] = source, point, image_id
                     draw()
 
@@ -550,16 +567,24 @@ class Studio:
         def reset():
             item = artwork.get(month.get())
             if item:
-                artwork[month.get()] = item[0], None, item[2]
+                if item[2] is None and item[0] == built_in[month.get()]:
+                    artwork.pop(month.get())
+                else:
+                    artwork[month.get()] = item[0], None, item[2]
                 draw()
 
         canvas.bind("<Button-1>", pick)
         buttons_row = ttk.Frame(body)
         buttons_row.pack(fill="x")
-        for label, command in (("Escolher imagem…", choose), ("Remover imagem", remove), ("Repor foco", reset)):
-            ttk.Button(buttons_row, text=self.t(label), command=command).pack(side="left", padx=3)
-        ttk.Button(body, text=self.t("Importar 12 imagens por ordem do nome…"), command=choose_all).pack(
-            anchor="w", pady=(6, 0))
+        ttk.Button(buttons_row, text=self.t("Escolher imagem…"), command=choose).grid(
+            row=0, column=0, sticky="w", padx=(0, 6))
+        remove_button = ttk.Button(buttons_row, text=self.t("Remover imagem"), command=remove)
+        remove_button.grid(row=0, column=1, padx=(0, 6))
+        reset_button = ttk.Button(buttons_row, text=self.t("Repor foco"), command=reset)
+        reset_button.grid(row=0, column=2)
+        ttk.Button(buttons_row, text=self.t("Importar 12 imagens por ordem do nome…"), command=choose_all).grid(
+            row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        keep_collection.trace_add("write", lambda *_: draw())
         draw()
 
     def apply_preset(self, _event=None):

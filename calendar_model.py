@@ -213,6 +213,15 @@ def default_focus(path):
     return None
 
 
+def collection_artwork(collection, month):
+    folder = ART_COLLECTIONS.get(collection)
+    if folder:
+        path = ROOT / "art" / folder / f"{month:02}.jpg"
+        if path.is_file():
+            return path
+    return None
+
+
 @dataclass
 class Design:
     year: int
@@ -289,13 +298,7 @@ class Design:
         path, _ = self.theme_artwork(month)
         if path:
             return path
-        collection = self.style["collection"]
-        folder = ART_COLLECTIONS.get(collection)
-        if folder:
-            candidate = ROOT / "art" / folder / f"{month:02}.jpg"
-            if candidate.exists():
-                return candidate
-        return None
+        return collection_artwork(self.style["collection"], month)
 
     def image_for_focus(self, month):
         if month == 0:
