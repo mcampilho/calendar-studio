@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it" data-ui-language="it">
+<head>
+<base href="../">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>calendar-studio</title><link rel="stylesheet" href="./estudio.css"><script defer src="./transport.js"></script><script defer src="./estudio.js"></script>
+</head>
+<body>
+<header><h1>calendar-studio</h1><div class="header-tools"><label><span data-t="Idioma">Idioma</span>
+<select id="ui"></select></label><button type="button" class="mode" id="mode" aria-label="Modo escuro">☾</button></div></header>
+<main>
+<aside>
+<form id="settings">
+<label><span data-t="Composições prontas">Composições prontas</span><select id="presets"></select></label>
+<div class="pair"><label><span data-t="Ano">Ano</span><input id="year" type="number" min="1" max="9999" required></label><label><span data-t="Idioma">Idioma</span><select id="lang"></select></label></div>
+<label><span data-t="País ou território">País ou território</span><select id="country"></select></label>
+<label><span data-t="Região">Região</span><select id="region"></select></label>
+<label><span data-t="Modelo">Modelo</span><select id="layout"></select></label>
+<div class="pair"><label><span data-t="Tema">Tema</span><select id="theme"></select></label><label><span data-t="Papel">Papel</span><select id="paper"></select></label></div>
+<div class="pair"><button type="button" class="secondary" id="edit" data-t="Editar tema…">Editar tema…</button>
+<button type="button" class="secondary" id="editFocus" data-t="Ponto de foco">Ponto de foco</button></div>
+<div class="pair"><label><span data-t="Primeiro dia">Primeiro dia</span><select id="first"></select></label><label><span data-t="Orientação">Orientação</span><select id="orientation"></select></label></div>
+<label><span data-t="Título personalizado">Título personalizado</span><input id="title" maxlength="100"></label>
+<label class="check"><input type="checkbox" id="observed" checked><span data-t="Incluir dias de substituição">Incluir dias de substituição</span></label>
+<details><summary data-t="Imagem de capa…">Imagem de capa…</summary><input type="file" id="cover" accept="image/*"></details>
+<details><summary data-t="Imagens dos meses…">Imagens dos meses…</summary><div id="monthFiles"></div></details>
+<details><summary data-t="Feriados CSV…">Feriados CSV…</summary><input type="file" id="csv" accept=".csv,text/csv"></details>
+<button type="button" class="secondary" id="clear" data-t="Limpar importações">Limpar importações</button>
+<div class="export"><select id="kind" aria-label="Tipo de ficheiro"><option>PDF</option><option>Word</option><option>Excel</option></select><button id="export" data-t="Exportar calendário…">Exportar calendário…</button></div>
+</form>
+</aside>
+<section class="preview">
+<div class="toolbar"><h2 data-t="Pré-visualização">Pré-visualização</h2><nav><button id="prev" disabled aria-label="Previous">‹</button><output id="counter"></output><button id="next" disabled aria-label="Next">›</button></nav></div>
+<div class="stage"><img id="image" alt="Pré-visualização" hidden></div>
+<p id="status" role="status"></p>
+</section>
+</main>
+<dialog id="editor">
+<form method="dialog" id="themeForm">
+<div class="toolbar"><h2 data-t="Editar tema…">Editar tema…</h2><button class="secondary" value="close" data-t="Fechar">Fechar</button></div>
+<div class="pair"><label><span data-t="Fonte">Fonte</span><select id="font"></select></label><label><span data-t="Forma dos meses">Forma dos meses</span><select id="shape"></select></label></div>
+<div id="colors"></div>
+<div class="theme-actions"><button type="button" id="apply" data-t="Aplicar">Aplicar</button><button type="button" id="overwrite" data-t="Guardar no tema">Guardar no tema</button></div>
+<label><span data-t="Nome do tema">Nome do tema</span><input id="newName" maxlength="60"></label>
+<button type="button" id="saveNew" data-t="Guardar como novo…">Guardar como novo…</button>
+<p id="themeStatus" role="status"></p>
+</form>
+</dialog>
+<dialog id="focusDialog">
+<form method="dialog">
+<div class="toolbar"><h2 data-t="Ponto de foco">Ponto de foco</h2><button class="secondary" data-t="Fechar">Fechar</button></div>
+<label><span data-t="Imagens dos meses">Imagens dos meses</span><select id="focusSlot"></select></label>
+<p data-t="Clique na parte da imagem que quer manter visível.">Clique na parte da imagem que quer manter visível.</p>
+<div id="focusStage" hidden><img id="focusImage" alt=""><span id="focusMarker" aria-hidden="true"></span></div>
+<p id="focusEmpty" data-t="Sem imagem para ajustar." hidden>Sem imagem para ajustar.</p>
+<div class="pair" id="focusAxes"><label>X <input id="focusX" type="range" min="0" max="1000"></label>
+<label>Y <input id="focusY" type="range" min="0" max="1000"></label></div>
+<button type="button" id="resetFocus" data-t="Repor foco">Repor foco</button>
+</form>
+</dialog>
+</body></html>
