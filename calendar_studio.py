@@ -19,9 +19,9 @@ from theme_store import SHAPES, FONTS, artwork_path, save_theme, store_artwork
 IMAGES = [("Imagens", "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff")]
 UI_PALETTES = {
     "light": dict(surface="#F5F3EE", ink="#263E34", field="#FFFFFF", button="#E9EEE6",
-                  active="#D8E4DA", stage="#DFE3DC", border="#A7B8AC", muted="#64736B"),
+                  active="#D8E4DA", stage="#DFE3DC", border="#A7B8AC", line="#D9DFD6", muted="#64736B"),
     "dark": dict(surface="#1B2521", ink="#E4EFE8", field="#25332D", button="#34463B",
-                 active="#415B4C", stage="#101914", border="#5B7667", muted="#A5B9AC"),
+                 active="#415B4C", stage="#101914", border="#5B7667", line="#34463D", muted="#A5B9AC"),
 }
 PRESETS = {
     "Página de banda desenhada": ("Banda desenhada", "Tiras ilustradas"),
@@ -80,26 +80,33 @@ class Studio:
         self.theme_box = self.last_box
         self.theme.trace_add("write", self.reset_override)
         self.paper = self.field(controls, "Papel", 9, 1, PAPER, "A4")
-        self.first = self.field(controls, "Primeiro dia", 11, 0, [self.t("Segunda"), self.t("Domingo")], self.t("Segunda"))
-        self.orientation = self.field(controls, "Orientação", 11, 1, [self.t("Vertical"), self.t("Horizontal")], self.t("Vertical"))
-        self.title = self.field(controls, "Título personalizado", 13, 0, default="", span=2)
+        ttk.Button(controls, text=self.t("Editar tema…"), command=self.edit_theme).grid(
+            row=11, column=0, sticky="ew", padx=(0, 3), pady=(6, 2))
+        ttk.Button(controls, text=self.t("Ponto de foco"), command=self.edit_focus).grid(
+            row=11, column=1, sticky="ew", padx=(3, 0), pady=(6, 2))
+        self.first = self.field(controls, "Primeiro dia", 12, 0, [self.t("Segunda"), self.t("Domingo")], self.t("Segunda"))
+        self.orientation = self.field(controls, "Orientação", 12, 1, [self.t("Vertical"), self.t("Horizontal")], self.t("Vertical"))
+        self.title = self.field(controls, "Título personalizado", 14, 0, default="", span=2)
         self.observed = tk.BooleanVar(value=True)
         ttk.Checkbutton(controls, text=self.t("Incluir dias de substituição"), variable=self.observed,
-                        command=self.schedule).grid(row=15, columnspan=2, sticky="w", pady=(6, 8))
-        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=16, column=0, sticky="ew")
-        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=16, column=1, sticky="ew")
-        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=17, column=0, sticky="ew", pady=(5, 0))
-        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=17, column=1, sticky="ew", pady=(5, 0))
+                        command=self.schedule).grid(row=16, columnspan=2, sticky="w", pady=(6, 8))
+        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=17, column=0, sticky="ew")
+        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=17, column=1, sticky="ew")
+        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=18, column=0, sticky="ew", pady=(5, 0))
+        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=18, column=1, sticky="ew", pady=(5, 0))
         self.imports = ttk.Label(controls, text="", wraplength=286, font=("Segoe UI", 9))
-        self.imports.grid(row=18, columnspan=2, sticky="w", pady=(4, 3))
-        self.kind = self.field(controls, "Tipo de ficheiro", 19, 0, EXPORTERS, "PDF", span=2)
-        self.export_button = ttk.Button(controls, text=self.t("Exportar calendário…"),
+        self.imports.grid(row=19, columnspan=2, sticky="w", pady=(4, 3))
+
+        export_bar = ttk.Frame(controls)
+        export_bar.grid(row=20, columnspan=2, sticky="ew", pady=(3, 0))
+        export_bar.columnconfigure(1, weight=1)
+        ttk.Label(export_bar, text=self.t("Tipo de ficheiro")).grid(row=0, column=0, sticky="w", pady=(0, 3))
+        self.kind = tk.StringVar(value="PDF")
+        ttk.Combobox(export_bar, textvariable=self.kind, values=tuple(EXPORTERS), state="readonly",
+                     width=7).grid(row=1, column=0, sticky="nsw", padx=(0, 8))
+        self.export_button = ttk.Button(export_bar, text=self.t("Exportar calendário…"),
                                         style="Primary.TButton", command=self.save)
-        self.export_button.grid(row=22, columnspan=2, sticky="ew", pady=(5, 0))
-        ttk.Button(controls, text=self.t("Editar tema…"), command=self.edit_theme).grid(
-            row=21, column=0, sticky="ew", pady=(8, 0))
-        ttk.Button(controls, text=self.t("Ponto de foco"), command=self.edit_focus).grid(
-            row=21, column=1, sticky="ew", pady=(8, 0))
+        self.export_button.grid(row=1, column=1, sticky="ew")
 
         preview = ttk.Frame(window, padding=(4, 16, 18, 12))
         preview.grid(row=0, column=1, sticky="nsew")
@@ -152,6 +159,24 @@ class Studio:
         self.window.option_add("*TCombobox*Listbox.selectBackground", palette["active"])
         self.window.option_add("*TCombobox*Listbox.selectForeground", ink)
         style.configure("TFrame", background=surface)
+        style.configure("TLabelframe", background=surface, bordercolor=palette["line"],
+                        lightcolor=palette["line"], darkcolor=palette["line"])
+        style.configure("TLabelframe.Label", background=surface, foreground=ink)
+        style.configure("TNotebook", background=surface, bordercolor=palette["line"],
+                        lightcolor=palette["line"], darkcolor=palette["line"])
+        style.configure("TNotebook.Tab", background=palette["button"], foreground=ink,
+                        bordercolor=palette["line"], lightcolor=palette["line"],
+                        darkcolor=palette["line"], padding=(10, 5))
+        style.map("TNotebook.Tab", background=[("selected", surface), ("active", palette["active"])],
+                  foreground=[("disabled", palette["muted"]), ("!disabled", ink)])
+        style.layout("Month.TRadiobutton", style.layout("TButton"))
+        style.configure("Month.TRadiobutton", background=palette["button"], foreground=ink,
+                        bordercolor=palette["line"], lightcolor=palette["button"],
+                        darkcolor=palette["button"], padding=(6, 4), anchor="center")
+        style.map("Month.TRadiobutton",
+                  background=[("selected", palette["active"]), ("active", field)],
+                  bordercolor=[("selected", palette["border"])],
+                  foreground=[("!disabled", ink)])
         for name in ("TLabel", "TCheckbutton"):
             style.configure(name, background=surface, foreground=ink)
         style.map("TCheckbutton", background=[("active", surface)],
@@ -431,14 +456,17 @@ class Studio:
         months.pack(fill="x", pady=6)
         buttons = {}
         for number in range(1, 13):
-            button = ttk.Radiobutton(months, variable=month, value=number, command=lambda: draw())
-            button.grid(row=(number - 1) // 4, column=(number - 1) % 4, sticky="w", padx=5)
+            button = ttk.Radiobutton(months, variable=month, value=number, style="Month.TRadiobutton",
+                                     command=lambda: draw())
+            row, column = divmod(number - 1, 4)
+            months.columnconfigure(column, weight=1, uniform="month")
+            button.grid(row=row, column=column, sticky="ew", padx=2, pady=2)
             buttons[number] = button
         ttk.Label(body, text=self.t("Clique na parte da imagem que quer manter visível.")).pack(anchor="w")
         preview = ttk.Frame(body)
         preview.pack(fill="x", pady=6)
         canvas = tk.Canvas(preview, width=320, height=235, highlightthickness=0,
-                           bg=UI_PALETTES[self.appearance]["stage"])
+                           bg=UI_PALETTES[self.appearance]["surface"])
         canvas.pack(side="left")
         crops = ttk.Frame(preview, padding=(10, 0, 0, 0))
         crops.pack(side="left", anchor="n")
@@ -564,7 +592,7 @@ class Studio:
 
     def edit_focus(self):
         try:
-            design = self.design()
+            design = replace(self.design(), focus={})
         except (ValueError, OSError) as exc:
             messagebox.showerror(self.t("Dados do calendário"), str(exc), parent=self.window)
             return
@@ -604,7 +632,10 @@ class Studio:
             x, y = (500 - w) / 2, (430 - h) / 2
             bounds = (x, y, w, h)
             canvas.create_image(x, y, image=canvas.picture, anchor="nw")
-            fx, fy = default_focus(design.focused(source, slot)) or (.5, .5)
+            point = self.focus.get(slot)
+            if point is None:
+                point = default_focus(design.focused(source, slot))
+            fx, fy = point or (.5, .5)
             cx, cy = x + w * fx, y + h * fy
             canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#111111", width=4)
             canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#FFFFFF", width=2)
