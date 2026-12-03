@@ -86,9 +86,16 @@
 <dialog id="focusDialog">
 <form method="dialog">
 <div class="toolbar"><h2 data-t="Ponto de foco">Ponto de foco</h2><button class="secondary" data-t="Fechar">Fechar</button></div>
+<p id="focusThemeName" class="theme-preview-name"></p>
 <label><span data-t="Imagens dos meses">Imagens dos meses</span><select id="focusSlot"></select></label>
 <p data-t="Clique na parte da imagem que quer manter visível.">Clique na parte da imagem que quer manter visível.</p>
+<div class="focus-preview-layout">
 <div id="focusStage" hidden><img id="focusImage" alt=""><span id="focusMarker" aria-hidden="true"></span></div>
+<div class="theme-crops" id="focusCrops" hidden>
+<canvas id="focusCropWide" width="160" height="52"></canvas>
+<canvas id="focusCropTall" width="55" height="125"></canvas>
+</div>
+</div>
 <p id="focusEmpty" data-t="Sem imagem para ajustar." hidden>Sem imagem para ajustar.</p>
 <div class="pair" id="focusAxes"><label>X <input id="focusX" type="range" min="0" max="1000"></label>
 <label>Y <input id="focusY" type="range" min="0" max="1000"></label></div>

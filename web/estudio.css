@@ -87,3 +87,9 @@ dialog::backdrop{background:#17291ebb}
   .theme-footer {flex-wrap:wrap}
 }
 .theme-preview-name {margin:0 0 7px;font-weight:650;overflow-wrap:anywhere}
+
+.focus-preview-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,160px);gap:10px;align-items:start}
+.focus-preview-layout #focusStage {margin:0 auto}
+@media(max-width:500px) {
+  .focus-preview-layout {grid-template-columns:minmax(0,1fr) minmax(0,30%)}
+}

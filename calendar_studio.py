@@ -34,6 +34,26 @@ PRESETS = {
 }
 
 
+class ArtworkCrops(ttk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, padding=(10, 0, 0, 0))
+        self.horizontal = ttk.Label(self)
+        self.vertical = ttk.Label(self)
+        self.horizontal.pack()
+        self.vertical.pack(pady=(6, 0))
+
+    def show(self, source, point):
+        focused = FocusedPhoto(source, point)
+        for label, size in ((self.horizontal, (152, 49)), (self.vertical, (53, 142))):
+            label.picture = ImageTk.PhotoImage(photo(focused, *size))
+            label.configure(image=label.picture)
+
+    def clear(self):
+        for label in (self.horizontal, self.vertical):
+            label.configure(image="")
+            label.picture = None
+
+
 class Studio:
     def __init__(self, window, language=None, appearance="system"):
         self.language = ui_code(language)
@@ -473,12 +493,8 @@ class Studio:
         canvas = tk.Canvas(preview, width=320, height=235, highlightthickness=0,
                            bg=UI_PALETTES[self.appearance]["surface"])
         canvas.pack(side="left")
-        crops = ttk.Frame(preview, padding=(10, 0, 0, 0))
+        crops = ArtworkCrops(preview)
         crops.pack(side="left", anchor="n")
-        horizontal = ttk.Label(crops)
-        vertical = ttk.Label(crops)
-        horizontal.pack()
-        vertical.pack(pady=(6, 0))
         bounds = None
         ttk.Label(body, text=self.t("As imagens e o foco são guardados com o tema.")).pack(anchor="w")
         status = ttk.Label(body)
@@ -498,8 +514,7 @@ class Studio:
             preview_month(month.get())
             bounds = None
             canvas.delete("all")
-            horizontal.configure(image="")
-            vertical.configure(image="")
+            crops.clear()
             for number, button in buttons.items():
                 has_image = number in artwork or (keep_collection.get() and built_in[number])
                 button.configure(text=names[number].capitalize() + (" ✓" if has_image else ""))
@@ -524,10 +539,7 @@ class Studio:
                 cx, cy = x+w*fx, y+h*fy
                 canvas.create_oval(cx-6, cy-6, cx+6, cy+6, outline="black", width=4)
                 canvas.create_oval(cx-6, cy-6, cx+6, cy+6, outline="white", width=2)
-                focused = FocusedPhoto(source, (fx, fy))
-                for label, size in ((horizontal, (152, 49)), (vertical, (53, 142))):
-                    label.picture = ImageTk.PhotoImage(photo(focused, *size))
-                    label.configure(image=label.picture)
+                crops.show(source, (fx, fy))
             except (ValueError, OSError, Image.DecompressionBombError) as exc:
                 status.configure(text=str(exc))
 
@@ -628,19 +640,26 @@ class Studio:
         dialog.transient(self.window)
         body = ttk.Frame(dialog, padding=14)
         body.pack(fill="both", expand=True)
+        ttk.Label(body, text=self.theme.get(), wraplength=500,
+                  font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(0, 6))
         selection = ttk.Combobox(body, state="readonly", values=list(slots))
         selection.pack(fill="x")
         selection.current(0 if design.image_for_focus(0) else 1)
         ttk.Label(body, text=self.t("Clique na parte da imagem que quer manter visível.")).pack(pady=8)
-        canvas = tk.Canvas(body, width=500, height=430, highlightthickness=0,
+        preview = ttk.Frame(body)
+        preview.pack(fill="x")
+        canvas = tk.Canvas(preview, width=500, height=430, highlightthickness=0,
                            bg=UI_PALETTES[self.appearance]["stage"])
-        canvas.pack()
+        canvas.pack(side="left")
+        crops = ArtworkCrops(preview)
+        crops.pack(side="left", anchor="n")
         bounds = None
 
         def draw(_event=None):
             nonlocal bounds
             bounds = None
             canvas.delete("all")
+            crops.clear()
             slot = slots[selection.get()]
             source = design.image_for_focus(slot)
             try:
@@ -650,17 +669,19 @@ class Studio:
                     picture = ImageOps.exif_transpose(raw)
                     picture.thumbnail((500, 430))
                     canvas.picture = ImageTk.PhotoImage(picture)
-            except (ValueError, OSError) as exc:
+                point = self.focus.get(slot)
+                if point is None:
+                    point = default_focus(design.focused(source, slot))
+                fx, fy = point or (.5, .5)
+                crops.show(source, (fx, fy))
+            except (ValueError, OSError, Image.DecompressionBombError) as exc:
+                crops.clear()
                 canvas.create_text(250, 215, text=str(exc), fill=UI_PALETTES[self.appearance]["ink"])
                 return
             w, h = picture.size
             x, y = (500 - w) / 2, (430 - h) / 2
             bounds = (x, y, w, h)
             canvas.create_image(x, y, image=canvas.picture, anchor="nw")
-            point = self.focus.get(slot)
-            if point is None:
-                point = default_focus(design.focused(source, slot))
-            fx, fy = point or (.5, .5)
             cx, cy = x + w * fx, y + h * fy
             canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#111111", width=4)
             canvas.create_oval(cx-8, cy-8, cx+8, cy+8, outline="#FFFFFF", width=2)

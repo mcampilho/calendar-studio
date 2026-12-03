@@ -176,7 +176,19 @@ function showMarker(point) {
   byId("focusMarker").style.top = (y * 100) + "%";
   byId("focusX").value = Math.round(x * 1000);
   byId("focusY").value = Math.round(y * 1000);
+  updateFocusCrops();
 }
+
+function updateFocusCrops() {
+  const image = byId("focusImage");
+  if (byId("focusStage").hidden || !image.complete || !image.naturalWidth) return;
+  const point = activeFocus(byId("focusSlot").value);
+  paintArtworkCrops(image, point, ["focusCropWide", "focusCropTall"]);
+  byId("focusCrops").hidden = false;
+}
+
+byId("focusImage").addEventListener("load", updateFocusCrops);
+byId("focusImage").addEventListener("error", () => { byId("focusCrops").hidden = true; });
 
 function showFocusImage() {
   const slot = byId("focusSlot").value;
@@ -190,10 +202,12 @@ function showFocusImage() {
   const src = focusObjectUrl || (ownImage && themeImageURL(ownImage.image)) ||
     (folder && collectionImageURL(folder, month));
   byId("focusStage").hidden = !src;
+  byId("focusCrops").hidden = true;
   byId("focusAxes").hidden = !src;
   byId("focusEmpty").hidden = Boolean(src);
   byId("resetFocus").disabled = !src;
   if (src) {
+    byId("focusImage").alt = byId("focusSlot").selectedOptions[0].textContent;
     byId("focusImage").src = src;
     showMarker(activeFocus(slot));
   } else {
@@ -208,6 +222,7 @@ function setFocus(x, y) {
 }
 
 byId("editFocus").addEventListener("click", () => {
+  byId("focusThemeName").textContent = byId("theme").selectedOptions[0].textContent;
   options("focusSlot", [["0", t("Imagem de capa…")], ...Object.entries(config.months)]);
   showFocusImage();
   byId("focusDialog").showModal();
@@ -364,7 +379,11 @@ function updateArtworkCrops() {
   byId("themeArtX").value = Math.round(x * 1000);
   byId("themeArtY").value = Math.round(y * 1000);
   byId("themeArtCrops").hidden = false;
-  for (const id of ["themeCropWide", "themeCropTall"]) {
+  paintArtworkCrops(image, [x, y], ["themeCropWide", "themeCropTall"]);
+}
+
+function paintArtworkCrops(image, [x, y], canvasIds) {
+  for (const id of canvasIds) {
     const canvas = byId(id);
     const {width, height} = canvas;
     const iw = image.naturalWidth, ih = image.naturalHeight;
