@@ -4,6 +4,12 @@ Create illustrated Gregorian calendars with a desktop or local browser interface
 
 Use the [GitHub Pages editor](https://mcampilho.github.io/calendar-studio/) to create a calendar directly in your browser. The first visit downloads the Python runtime and its packages. Theme changes are saved in your browser, and imported files are processed there. The hosted editor substitutes DejaVu fonts for the desktop typefaces.
 
+Open the editor in [Português](https://mcampilho.github.io/calendar-studio/pt/) · [English](https://mcampilho.github.io/calendar-studio/en/) · [Español](https://mcampilho.github.io/calendar-studio/es/) · [Français](https://mcampilho.github.io/calendar-studio/fr/) · [Deutsch](https://mcampilho.github.io/calendar-studio/de/) · [Italiano](https://mcampilho.github.io/calendar-studio/it/). The main address uses your browser’s language.
+
+![Three calendar layouts with Art Deco, Japanese art and Baroque illustrations](docs/images/calendar-layouts.jpg)
+
+From left to right, an Art Deco annual calendar, a Japanese art monthly planner, and Baroque illustrated strips.
+
 ## Quick start
 
 On Windows, double-click **Open Desktop.cmd** or **Open in Browser.cmd**. The first run creates a virtual environment and installs the dependencies. Python 3.11 or later is required. The browser edition opens on `http://127.0.0.1:8765/` and runs on your computer. Keep its launcher window open while you use it.

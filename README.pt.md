@@ -4,6 +4,12 @@ Crie calendários gregorianos ilustrados numa aplicação de ambiente de trabalh
 
 Usa o [editor no GitHub Pages](https://mcampilho.github.io/calendar-studio/) para criar um calendário diretamente no navegador. A primeira visita descarrega o motor Python e os respetivos pacotes. Os temas personalizados são guardados no navegador e os ficheiros importados são processados localmente. O editor alojado usa fontes DejaVu em substituição das fontes da versão desktop.
 
+Abre o editor em [Português](https://mcampilho.github.io/calendar-studio/pt/) · [English](https://mcampilho.github.io/calendar-studio/en/) · [Español](https://mcampilho.github.io/calendar-studio/es/) · [Français](https://mcampilho.github.io/calendar-studio/fr/) · [Deutsch](https://mcampilho.github.io/calendar-studio/de/) · [Italiano](https://mcampilho.github.io/calendar-studio/it/). O endereço principal segue o idioma do navegador.
+
+![Três formatos de calendário com ilustrações Art Déco, de arte japonesa e de arte barroca](docs/images/calendar-layouts.jpg)
+
+Da esquerda para a direita, um calendário anual Art Déco, um calendário mensal de arte japonesa e tiras ilustradas barrocas.
+
 ## Começar
 
 No Windows, abra **Open Desktop.cmd** ou **Open in Browser.cmd**. A primeira execução cria um ambiente virtual e instala as dependências. É necessário Python 3.11 ou posterior. A edição web abre em `http://127.0.0.1:8765/` e funciona no seu computador. Mantenha a janela do iniciador aberta enquanto a usa.

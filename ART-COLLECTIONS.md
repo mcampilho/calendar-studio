@@ -4,6 +4,12 @@
 
 These 23 collections share 12 original scenes, one for each month. The sequence follows the Northern Hemisphere seasons and draws on landscapes and everyday life in Portugal. Each technique, movement or tradition interprets the motifs in its own visual style.
 
+## Visual gallery
+
+![A gallery showing all 23 art collections and their twelve monthly illustrations](docs/images/seasonal-art-gallery.jpg)
+
+Each group shows January to December, read from left to right and top to bottom. Collection labels in the image are in Portuguese.
+
 | Month | Scene | Visual or seasonal reference |
 | --- | --- | --- |
 | January | Snowy mountain village at dawn | [Serra da Estrela in winter — VisitPortugal](https://www.visitportugal.com/pt-pt/destinos/centro-de-portugal/73759) |

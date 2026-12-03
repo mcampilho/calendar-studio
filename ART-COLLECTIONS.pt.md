@@ -7,6 +7,12 @@ A sequência segue as estações do hemisfério norte e parte de paisagens e
 cenas do quotidiano de Portugal. Cada técnica, movimento ou tradição
 reinterpreta esses motivos no seu próprio vocabulário visual.
 
+## Galeria visual
+
+![Galeria das 23 coleções de arte, com doze ilustrações mensais em cada uma](docs/images/seasonal-art-gallery.jpg)
+
+Cada conjunto apresenta os meses de janeiro a dezembro, da esquerda para a direita e de cima para baixo.
+
 | Mês | Cena | Referência visual ou sazonal |
 | --- | --- | --- |
 | Janeiro | Aldeia de pedra na serra, com neve ao amanhecer | [Serra da Estrela no inverno — VisitPortugal](https://www.visitportugal.com/pt-pt/destinos/centro-de-portugal/73759) |

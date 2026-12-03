@@ -1,6 +1,6 @@
 "use strict";
 
-const browserEngine = new Worker("./worker.js");
+const browserEngine = new Worker(new URL("./worker.js", document.baseURI));
 const browserPending = new Map();
 const themeStorageKey = "calendar-studio:themes";
 let browserRequestId = 0;
@@ -51,11 +51,20 @@ async function startBrowserEditor(setup, showError) {
   const controls = Array.from(document.querySelectorAll("form button, form input, form select, #ui"));
   const enabled = controls.filter(control => !control.disabled);
   for (const control of enabled) control.disabled = true;
-  document.getElementById("status").textContent = navigator.language.startsWith("pt")
-    ? "A carregar o editor no navegador…" : "Loading the browser editor…";
+  const language = document.documentElement.dataset.uiLanguage || navigator.language;
+  const loadingMessages = {
+    pt: "A carregar o editor no navegador…",
+    en: "Loading the browser editor…",
+    es: "Cargando el editor en el navegador…",
+    fr: "Chargement de l’éditeur dans le navigateur…",
+    de: "Der Editor wird im Browser geladen…",
+    it: "Caricamento dell’editor nel browser…"
+  };
+  document.getElementById("status").textContent =
+    loadingMessages[language.split("-")[0].toLowerCase()] || loadingMessages.en;
   try {
     // Setup renders the first preview, which needs the configured controls enabled.
-    await setup(undefined, () => {
+    await setup(language, () => {
       for (const control of enabled) control.disabled = false;
     });
   } catch (error) {

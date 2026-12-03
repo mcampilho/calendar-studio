@@ -3,6 +3,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
+from runpy import run_path
 from shutil import copy2, copytree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,13 @@ def build(output):
     html = replace_once(html, 'href="/estudio.css"', 'href="./estudio.css"')
     html = replace_once(html, '<script defer src="/estudio.js">', '<script defer src="./transport.js"></script><script defer src="./estudio.js">')
     (output / "index.html").write_text(html, encoding="utf-8")
+    languages = run_path(str(ROOT / "localization.py"))["LANGUAGE_CODES"]
+    for language in languages:
+        entry = replace_once(html, '<html lang="pt">', f'<html lang="{language}" data-ui-language="{language}">')
+        entry = replace_once(entry, "<head>", '<head>\n<base href="../">')
+        directory = output / language
+        directory.mkdir()
+        (directory / "index.html").write_text(entry, encoding="utf-8")
     script = (ROOT / "web" / "estudio.js").read_text(encoding="utf-8")
     script = replace_once(script, 'fetch(language ? "/config?ui=" + encodeURIComponent(language) : "/config")',
                           'browserRequest("/config", {ui: language || navigator.language})')
