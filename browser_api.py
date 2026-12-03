@@ -13,7 +13,7 @@ import calendar_model
 
 from calendar_model import (
     ART_COLLECTIONS, ART_FOCUS, LANG, LAYOUT, PAPER, countries, image_stream,
-    render, supported, theme_names, theme_settings,
+    region_labels, render, supported, theme_labels, theme_names, theme_settings,
 )
 from exporters import EXPORTERS
 from localization import LANGUAGE_CODES, TABLE, translate, ui_code
@@ -48,17 +48,19 @@ def request(path, data):
         presets = json.loads(Path(__file__).with_name("presets.json").read_text(encoding="utf-8"))
         return dict(ui=code, appearance="system", strings={key: translate(code, key) for key in TABLE},
                     uiLanguages=LANGUAGE_CODES, languages=list(LANG), countries=countries(code),
-                    regions=supported(), layouts=dict(LAYOUT), papers=list(PAPER), presets=presets,
+                    regions=supported(), regionLabels={"PT": region_labels("PT", code)},
+                    layouts=dict(LAYOUT), papers=list(PAPER), presets=presets,
                     fonts=FONTS, shapes=SHAPES, art=ART_COLLECTIONS, artFocus=ART_FOCUS,
                     months=dict(get_month_names(locale=code)),
-                    themes={key: theme_settings(key) for key in theme_names()},
+                    themeLabels=theme_labels(code), themes={key: theme_settings(key) for key in theme_names()},
                     year=min(date.today().year + 1, 9999))
     if path == "/theme":
         source = payload["source"]
         style = {**payload["style"], "collection": theme_settings(source)["collection"]}
         name = save_theme(payload["name"], style, replace=payload.get("replace") is True
                           and payload["name"] == source)
-        return dict(name=name, style=theme_settings(name), saved=CONFIG.read_text(encoding="utf-8"))
+        return dict(name=name, style=theme_settings(name), themeLabels=theme_labels(code),
+                    saved=CONFIG.read_text(encoding="utf-8"))
     design = create_design(payload, code)
     if path == "/preview":
         page = min(len(design.groups) - 1, max(0, int(payload.get("page", 0))))
