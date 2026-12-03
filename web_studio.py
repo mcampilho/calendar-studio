@@ -14,8 +14,8 @@ from urllib.parse import parse_qs, urlsplit
 from appearance import APPEARANCES
 from exporters import EXPORTERS
 from localization import LANGUAGE_CODES, TABLE, translate, ui_code
-from calendar_model import ART_COLLECTIONS, ART_FOCUS, Design, LANG, LAYOUT, PAPER, countries, image_stream, read_holidays, render, supported
-from calendar_model import theme_names, theme_settings
+from calendar_model import ART_COLLECTIONS, ART_FOCUS, Design, LANG, LAYOUT, PAPER, countries, image_stream, read_holidays, region_labels, render, supported
+from calendar_model import theme_labels, theme_names, theme_settings
 from theme_store import FONTS, SHAPES, normalize_theme, save_theme
 
 ROOT = Path(__file__).resolve().parent
@@ -57,7 +57,8 @@ def create_design(payload, language):
                 any(type(value) not in (int, float) or not 0 <= value <= 1 for value in point)):
             raise ValueError("Invalid focal point")
         focus[slot] = tuple(point)
-    label = catalog[country] + (f" · {region}" if region else "")
+    region_name = region_labels(country, language).get(region, "")
+    label = catalog[country] + (f" · {region_name}" if region_name else "")
     return Design(year, label, lang, 6 if payload.get("first") == "6" else 0,
                   layout, name, paper, bool(payload.get("landscape")), str(payload.get("title", ""))[:100],
                   cover, photos, dates, translate(language, notice), selection, focus)
@@ -116,9 +117,10 @@ class Handler(BaseHTTPRequestHandler):
             code = ui_code(parse_qs(url.query).get("ui", [self.server.language])[0])
             self.json(dict(ui=code, appearance=self.server.appearance, strings={key: translate(code, key) for key in TABLE},
                            uiLanguages=LANGUAGE_CODES, languages=list(LANG), countries=countries(code),
-                           regions=supported(), layouts=dict(LAYOUT), papers=list(PAPER), presets=PRESETS,
+                           regions=supported(), regionLabels={"PT": region_labels("PT", code)},
+                           layouts=dict(LAYOUT), papers=list(PAPER), presets=PRESETS,
                            fonts=FONTS, shapes=SHAPES, art=ART_COLLECTIONS, artFocus=ART_FOCUS, months=dict(get_month_names(locale=code)),
-                           themes={key: theme_settings(key) for key in theme_names()},
+                           themeLabels=theme_labels(code), themes={key: theme_settings(key) for key in theme_names()},
                            year=min(date.today().year + 1, 9999)))
             return
         routes = {"/": ("index.html", "text/html"), "/estudio.js": ("estudio.js", "text/javascript"),
@@ -144,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
                 style = {**payload["style"], "collection": existing["collection"]}
                 name = save_theme(payload["name"], style, replace=payload.get("replace") is True
                                   and payload["name"] == payload["source"])
-                self.json(dict(name=name, style=theme_settings(name)))
+                self.json(dict(name=name, style=theme_settings(name), themeLabels=theme_labels(ui_code(payload.get("ui")))))
                 return
             if self.path not in {"/preview", "/export"}:
                 self.send_error(HTTPStatus.NOT_FOUND)

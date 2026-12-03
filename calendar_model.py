@@ -14,6 +14,7 @@ from babel.dates import get_day_names, get_month_names
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from art_themes import SEASONAL_ART, SEASONAL_SWATCH
+from localization import translate
 from theme_store import read_themes
 
 ROOT = Path(__file__).resolve().parent
@@ -110,9 +111,40 @@ def theme_names():
     return list(dict.fromkeys([*THEMES, *read_themes()]))
 
 
+def theme_labels(language):
+    """Map persistent theme keys to unique labels for the interface."""
+    keys = theme_names()
+    used = set(keys) - THEMES.keys()
+    labels = {}
+    for key in keys:
+        label = translate(language, key) if key in THEMES else key
+        if key in THEMES:
+            while label in used:
+                label += " · " + key
+            used.add(label)
+        labels[key] = label
+    return labels
+
+
 @lru_cache
 def supported():
     return holidays.list_supported_countries()
+
+
+# Portugal subdivision codes used by the holidays library.
+PORTUGUESE_REGIONS = {
+    "01": "Aveiro", "02": "Beja", "03": "Braga", "04": "Bragança",
+    "05": "Castelo Branco", "06": "Coimbra", "07": "Évora", "08": "Faro",
+    "09": "Guarda", "10": "Leiria", "11": "Lisboa", "12": "Portalegre",
+    "13": "Porto", "14": "Santarém", "15": "Setúbal", "16": "Viana do Castelo",
+    "17": "Vila Real", "18": "Viseu", "20": "Açores", "30": "Madeira",
+}
+
+
+def region_labels(country, language):
+    codes = supported().get(country, [])
+    names = PORTUGUESE_REGIONS if country == "PT" else {}
+    return {code: translate(language, names.get(code, code)) for code in codes}
 
 
 def countries(language="pt"):

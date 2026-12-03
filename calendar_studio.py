@@ -11,7 +11,7 @@ from PIL import Image, ImageOps, ImageTk
 
 from appearance import APPEARANCES, system_appearance
 from exporters import EXPORTERS, export
-from calendar_model import Design, LANG, LAYOUT, PAPER, THEMES, countries, read_holidays, render, supported, theme_names, theme_settings, default_focus
+from calendar_model import Design, LANG, LAYOUT, PAPER, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus
 from localization import LANGUAGE_CODES, translate, ui_code
 from theme_store import SHAPES, FONTS, save_theme
 
@@ -73,7 +73,9 @@ class Studio:
         self.region = self.field(controls, "Região", 5, 0, [""], "", span=2)
         self.region_box = self.last_box
         self.layout = self.field(controls, "Modelo", 7, 0, self.layout_labels, next(iter(self.layout_labels)), span=2)
-        self.theme = self.field(controls, "Tema", 9, 0, theme_names(), "Bosque")
+        labels = theme_labels(self.language)
+        self.theme_keys = {label: key for key, label in labels.items()}
+        self.theme = self.field(controls, "Tema", 9, 0, self.theme_keys, labels["Bosque"])
         self.theme_box = self.last_box
         self.theme.trace_add("write", self.reset_override)
         self.paper = self.field(controls, "Papel", 9, 1, PAPER, "A4")
@@ -187,7 +189,9 @@ class Studio:
         return variable
 
     def rebuild_regions(self, *_):
-        self.region_box.configure(values=["", *supported().get(self.catalog[self.country.get()], [])])
+        country = self.catalog[self.country.get()]
+        self.region_codes = {label: code for code, label in region_labels(country, self.language).items()}
+        self.region_box.configure(values=["", *self.region_codes])
         self.region.set("")
 
     def design(self):
@@ -199,10 +203,10 @@ class Studio:
             raise ValueError(self.t("Introduza um ano entre 1 e 9999.")) from exc
         country = self.country.get()
         region = self.region.get()
-        dates, notice = read_holidays(year, self.catalog[country], region, self.lang.get(),
+        dates, notice = read_holidays(year, self.catalog[country], self.region_codes.get(region, ""), self.lang.get(),
                                       self.observed.get(), self.csv)
         return Design(year, country + (f" · {region}" if region else ""), self.lang.get(),
-                      6 if self.first.get() == self.t("Domingo") else 0, self.layout_labels[self.layout.get()], self.theme.get(),
+                      6 if self.first.get() == self.t("Domingo") else 0, self.layout_labels[self.layout.get()], self.theme_keys[self.theme.get()],
                       self.paper.get(), self.orientation.get() == self.t("Horizontal"), self.title.get().strip(),
                       self.cover, self.photos.copy(), dates, self.t(notice), self.override, self.focus.copy())
 
@@ -242,7 +246,7 @@ class Studio:
         dialog.transient(self.window)
         body = ttk.Frame(dialog, padding=18)
         body.pack(fill="both", expand=True)
-        data = self.override or theme_settings(self.theme.get())
+        data = self.override or theme_settings(self.theme_keys[self.theme.get()])
         family = tk.StringVar(value=data["font"])
         shape = tk.StringVar(value=self.t(data["shape"]))
         shapes = {self.t(item): item for item in SHAPES}
@@ -290,15 +294,17 @@ class Studio:
             self.schedule()
 
         def save(as_new):
-            name = self.theme.get()
+            name = self.theme_keys[self.theme.get()]
             if as_new:
                 name = simpledialog.askstring(title, self.t("Nome do tema"), parent=dialog)
                 if not name:
                     return
             try:
                 name = save_theme(name, settings(), replace=not as_new)
-                self.theme_box.configure(values=theme_names())
-                self.theme.set(name)
+                labels = theme_labels(self.language)
+                self.theme_keys = {label: key for key, label in labels.items()}
+                self.theme_box.configure(values=list(self.theme_keys))
+                self.theme.set(labels[name])
                 self.schedule()
             except (OSError, ValueError) as exc:
                 messagebox.showerror(title, str(exc), parent=dialog)
@@ -312,7 +318,7 @@ class Studio:
     def apply_preset(self, _event=None):
         theme, layout = self.presets[self.preset.get()]
         self.page = 0
-        self.theme.set(theme)
+        self.theme.set(theme_labels(self.language)[theme])
         self.layout.set(self.t(layout))
         self.schedule()
 

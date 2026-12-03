@@ -17,6 +17,7 @@ Ano|Year|Año|Année|Jahr|Anno
 Idioma|Language|Idioma|Langue|Sprache|Lingua
 País ou território|Country or territory|País o territorio|Pays ou territoire|Land oder Gebiet|Paese o territorio
 Região|Region|Región|Région|Region|Regione
+Açores|Azores|Azores|Açores|Azoren|Azzorre
 Modelo|Layout|Diseño|Mise en page|Layout|Layout
 Tema|Theme|Tema|Thème|Thema|Tema
 Papel|Paper|Papel|Papier|Papier|Carta
@@ -78,6 +79,39 @@ Linha dupla|Double line|Línea doble|Double ligne|Doppellinie|Linea doppia
 Linha grossa|Thick line|Línea gruesa|Trait épais|Dicke Linie|Linea spessa
 Círculo|Circle|Círculo|Cercle|Kreis|Cerchio
 Hexágono|Hexagon|Hexágono|Hexagone|Sechseck|Esagono
+Bosque|Woodland|Bosque|Forêt|Wald|Bosco
+Pastel|Pastel|Pastel|Pastel|Pastell|Pastello
+Costa|Coast|Costa|Côte|Küste|Costa
+Minimalista|Minimalist|Minimalista|Minimaliste|Minimalistisch|Minimalista
+Banda desenhada|Comics|Cómic|Bande dessinée|Comics|Fumetti
+Animação em plasticina|Clay animation|Animación con plastilina|Animation en pâte à modeler|Knetanimation|Animazione con plastilina
+Cinema de aventura|Adventure films|Cine de aventuras|Cinéma d’aventure|Abenteuerfilme|Cinema d’avventura
+Herbário|Herbarium|Herbario|Herbier|Herbarium|Erbario
+Contos fantásticos|Fantasy tales|Cuentos fantásticos|Contes fantastiques|Fantastische Geschichten|Racconti fantastici
+Desenhos animados retro|Retro cartoons|Dibujos animados retro|Dessins animés rétro|Retro-Zeichentrick|Cartoni animati rétro
+Arte clássica|Classical art|Arte clásico|Art classique|Klassische Kunst|Arte classica
+Arte abstrata|Abstract art|Arte abstracto|Art abstrait|Abstrakte Kunst|Arte astratta
+Pintura a óleo|Oil painting|Pintura al óleo|Peinture à l’huile|Ölmalerei|Pittura a olio
+Lápis de pastel|Pastel pencil|Lápices pastel|Crayons pastel|Pastellstifte|Matite pastello
+Desenho a carvão|Charcoal drawing|Dibujo al carboncillo|Dessin au fusain|Kohlezeichnung|Disegno a carboncino
+Arte barroca|Baroque art|Arte barroco|Art baroque|Barockkunst|Arte barocca
+Surrealismo|Surrealism|Surrealismo|Surréalisme|Surrealismus|Surrealismo
+Vitrais|Stained glass|Vidrieras|Vitraux|Glasmalerei|Vetrate artistiche
+Romantismo|Romanticism|Romanticismo|Romantisme|Romantik|Romanticismo
+Arte e arquitetura rococó|Rococo art and architecture|Arte y arquitectura rococó|Art et architecture rococo|Rokokokunst und -architektur|Arte e architettura rococò
+Arte e arquitetura Bauhaus|Bauhaus art and architecture|Arte y arquitectura Bauhaus|Art et architecture du Bauhaus|Bauhaus-Kunst und -Architektur|Arte e architettura del Bauhaus
+Arte pop|Pop art|Arte pop|Pop art|Pop-Art|Pop art
+Arte em mosaico|Mosaic art|Arte en mosaico|Art de la mosaïque|Mosaikkunst|Arte musiva
+Arte chinesa|Chinese art|Arte chino|Art chinois|Chinesische Kunst|Arte cinese
+Arte japonesa|Japanese art|Arte japonés|Art japonais|Japanische Kunst|Arte giapponese
+Arte islâmica|Islamic art|Arte islámico|Art islamique|Islamische Kunst|Arte islamica
+Impressionismo|Impressionism|Impresionismo|Impressionnisme|Impressionismus|Impressionismo
+Arte do graffiti|Graffiti art|Arte del grafiti|Art du graffiti|Graffitikunst|Arte dei graffiti
+Arte popular|Folk art|Arte popular|Art populaire|Volkskunst|Arte popolare
+Expressionismo|Expressionism|Expresionismo|Expressionnisme|Expressionismus|Espressionismo
+Cubismo|Cubism|Cubismo|Cubisme|Kubismus|Cubismo
+Arte nova|Art Nouveau|Modernismo|Art nouveau|Jugendstil|Stile Liberty
+Arte e arquitetura Art Déco|Art Deco art and architecture|Arte y arquitectura art déco|Art et architecture Art déco|Art-déco-Kunst und -Architektur|Arte e architettura Art Déco
 Página de banda desenhada|Comic book page|Página de cómic|Page de bande dessinée|Comicseite|Pagina a fumetti
 Cartaz de cinema|Movie poster|Cartel de cine|Affiche de cinéma|Filmplakat|Locandina cinematografica
 Etiquetas de plasticina|Clay animation tags|Etiquetas de plastilina|Étiquettes en pâte à modeler|Knetfiguren-Anhänger|Etichette in plastilina

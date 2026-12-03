@@ -45,7 +45,9 @@ function options(id, values, selected) {
 }
 
 function regions(reset = false) {
-  options("region", [["", "—"], ...(config.regions[byId("country").value] || []).map(x => [x, x])],
+  const country = byId("country").value;
+  const labels = config.regionLabels[country] || {};
+  options("region", [["", "—"], ...(config.regions[country] || []).map(code => [code, labels[code] || code])],
     reset ? "" : undefined);
 }
 
@@ -67,7 +69,7 @@ async function setup(language) {
   options("presets", [["", t("Escolher composição…")], ...Object.keys(config.presets).map(n => [n, t(n)])]);
   options("country", Object.entries(config.countries).map(([name, code]) => [code, name]), first ? "PT" : undefined);
   options("layout", Object.keys(config.layouts).map(n => [n, t(n)]));
-  options("theme", Object.keys(config.themes).map(n => [n, n]));
+  options("theme", Object.entries(config.themeLabels));
   options("paper", config.papers.map(n => [n, n]));
   options("first", [["0", t("Segunda")], ["6", t("Domingo")]]);
   options("orientation", [["0", t("Vertical")], ["1", t("Horizontal")]]);
@@ -249,9 +251,10 @@ async function saveTheme(replace) {
   const source = byId("theme").value;
   const name = replace ? source : byId("newName").value.trim();
   try {
-    const result = await (await post("/theme", {name, source, replace, style: readStyle()})).json();
+    const result = await (await post("/theme", {name, source, replace, ui: config.ui, style: readStyle()})).json();
     config.themes[result.name] = result.style;
-    options("theme", Object.keys(config.themes).map(n => [n, n]), result.name);
+    config.themeLabels = result.themeLabels;
+    options("theme", Object.entries(config.themeLabels), result.name);
     draft = undefined;
     byId("editor").close();
     schedule();
