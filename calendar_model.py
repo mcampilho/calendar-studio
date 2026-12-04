@@ -245,6 +245,7 @@ class Design:
     show_moon: bool = False
     show_seasons: bool = False
     show_details: bool = True
+    group_details: bool = False
 
     def calendar_text(self, text):
         return translate(LANG[self.lang][0].split("_")[0], text)
@@ -292,14 +293,26 @@ class Design:
         return tuple(self.calendar_text(label) for label in ("Data", "Hora (UTC)", "Evento"))
 
     @cached_property
-    def detail_pages(self):
+    def detail_sections(self):
         if not self.show_details:
             return ()
-        rows = [(day, "", title) for day, title in self.dates.items()] if self.show_holidays else []
-        rows.extend((day, time, title) for day, events in self.sky_by_day.items() for _, title, time in events)
-        rows.sort()
+        holidays = [(day, "", title) for day, title in self.dates.items()] if self.show_holidays else []
+        moon, seasons = [], []
+        for day, events in self.sky_by_day.items():
+            for symbol, title, time in events:
+                (seasons if symbol == "◆" else moon).append((day, time, title))
+        groups = (
+            (self.holiday_title, holidays),
+            (self.calendar_text("Fases da Lua"), moon),
+            (self.calendar_text("Início das estações"), seasons),
+        ) if self.group_details else ((self.detail_title, holidays + moon + seasons),)
+        return tuple((title, tuple(sorted(rows))) for title, rows in groups if rows)
+
+    @cached_property
+    def detail_pages(self):
         limit = 18 if self.landscape else 27
-        return tuple(rows[i:i+limit] for i in range(0, len(rows), limit))
+        return tuple((title, rows[i:i+limit]) for title, rows in self.detail_sections
+                     for i in range(0, len(rows), limit))
 
     @property
     def page_count(self):
@@ -528,8 +541,8 @@ def render(design, page=0, width=1200):
     inner = width - 2 * margin
     top = margin
     if page >= len(design.groups):
-        rows = design.detail_pages[page - len(design.groups)]
-        label(margin, top + 18*scale, f"{design.detail_title} · {design.year}", 34, bold=True, limit=inner)
+        title, rows = design.detail_pages[page - len(design.groups)]
+        label(margin, top + 18*scale, f"{title} · {design.year}", 34, bold=True, limit=inner)
         label(margin, top + 55*scale, design.country, 19, limit=inner)
         columns = (margin, margin + inner*.18, margin + inner*.35)
         header_y = top + 100*scale

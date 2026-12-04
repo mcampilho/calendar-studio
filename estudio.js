@@ -118,7 +118,7 @@ async function data() {
   return {...request, cover, csv, photos: Object.fromEntries(months.map((m, i) => [m, photos[i]])),
     page, ui: config.ui, showHolidays: byId("showHolidays").checked,
     showMoon: byId("showMoon").checked, showSeasons: byId("showSeasons").checked,
-    showDetails: byId("showDetails").checked, observed: byId("observed").checked, landscape: byId("orientation").value === "1", style: draft, focus};
+    showDetails: byId("showDetails").checked, detailsFormat: byId("detailsFormat").value, observed: byId("observed").checked, landscape: byId("orientation").value === "1", style: draft, focus};
 }
 
 async function post(path, payload) {
@@ -621,6 +621,7 @@ byId("settings").addEventListener("change", event => {
   if (id === "cover") delete focus["0"];
   if (id.startsWith("photo")) delete focus[id.slice(5)];
   if (id === "country") regions(true);
+  if (id === "showDetails") byId("detailsFormat").disabled = !event.target.checked;
   if (id === "presets" && event.target.value) {
     const [theme, layout] = config.presets[event.target.value];
     byId("theme").value = theme;

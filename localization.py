@@ -26,6 +26,9 @@ Mostrar feriados|Show holidays|Mostrar festivos|Afficher les jours fériés|Feie
 Fases da Lua|Moon phases|Fases de la Luna|Phases de la Lune|Mondphasen|Fasi lunari
 Início das estações|Start of seasons|Inicio de las estaciones|Début des saisons|Jahreszeitenbeginn|Inizio delle stagioni
 Página de detalhes|Details page|Página de detalles|Page récapitulative|Detailseite|Pagina di riepilogo
+Formato da lista de eventos|Event list format|Formato de la lista de eventos|Format de la liste des événements|Format der Ereignisliste|Formato dell’elenco eventi
+Lista cronológica|Chronological list|Lista cronológica|Liste chronologique|Chronologische Liste|Elenco cronologico
+Listas por categoria|Separate by category|Listas por categoría|Listes par catégorie|Listen nach Kategorie|Elenchi per categoria
 Datas e eventos|Dates and events|Fechas y eventos|Dates et événements|Termine und Ereignisse|Date ed eventi
 Evento|Event|Evento|Événement|Ereignis|Evento
 Data|Date|Fecha|Date|Datum|Data
