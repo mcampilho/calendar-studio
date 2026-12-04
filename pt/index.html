@@ -21,6 +21,12 @@
 <button type="button" class="secondary" id="editFocus" data-t="Ponto de foco">Ponto de foco</button></div>
 <div class="pair"><label><span data-t="Primeiro dia">Primeiro dia</span><select id="first"></select></label><label><span data-t="Orientação">Orientação</span><select id="orientation"></select></label></div>
 <label><span data-t="Título personalizado">Título personalizado</span><input id="title" maxlength="100"></label>
+<div class="pair">
+<label class="check"><input type="checkbox" id="showHolidays" checked><span data-t="Mostrar feriados">Mostrar feriados</span></label>
+<label class="check"><input type="checkbox" id="showMoon"><span data-t="Fases da Lua">Fases da Lua</span></label>
+<label class="check"><input type="checkbox" id="showSeasons"><span data-t="Início das estações">Início das estações</span></label>
+<label class="check"><input type="checkbox" id="showDetails" checked><span data-t="Página de detalhes">Página de detalhes</span></label>
+</div>
 <label class="check"><input type="checkbox" id="observed" checked><span data-t="Incluir dias de substituição">Incluir dias de substituição</span></label>
 <details><summary data-t="Imagem de capa…">Imagem de capa…</summary><input type="file" id="cover" accept="image/*"></details>
 <details><summary data-t="Imagens dos meses…">Imagens dos meses…</summary><div id="monthFiles"></div></details>
@@ -38,20 +44,66 @@
 <dialog id="editor">
 <form method="dialog" id="themeForm">
 <div class="toolbar"><h2 data-t="Editar tema…">Editar tema…</h2><button class="secondary" value="close" data-t="Fechar">Fechar</button></div>
+<div class="theme-workspace">
+<div class="theme-controls">
+<div class="theme-tablist" role="tablist">
+<button type="button" class="secondary" role="tab" id="themeStyleTab" aria-selected="true" aria-controls="themeStyle" data-t="Estilo">Estilo</button>
+<button type="button" class="secondary" role="tab" id="themeArtTab" aria-selected="false" aria-controls="themeArtwork" tabindex="-1" data-t="Imagens dos meses" hidden>Imagens dos meses</button>
+</div>
+<div id="themeStyle" role="tabpanel" aria-labelledby="themeStyleTab">
 <div class="pair"><label><span data-t="Fonte">Fonte</span><select id="font"></select></label><label><span data-t="Forma dos meses">Forma dos meses</span><select id="shape"></select></label></div>
-<div id="colors"></div>
+<fieldset><legend data-t="Cores do calendário">Cores do calendário</legend><div class="theme-colors" id="colors"></div></fieldset>
+<fieldset><legend data-t="Cores dos meses">Cores dos meses</legend><div class="theme-colors" id="monthColors"></div></fieldset>
+</div>
+<div id="themeArtwork" role="tabpanel" aria-labelledby="themeArtTab" hidden>
+<label class="check" id="themeInheritRow"><input type="checkbox" id="themeInherit"><span data-t="Usar imagens da coleção nos meses sem imagem própria">Usar imagens da coleção nos meses sem imagem própria</span></label>
+<div id="themeMonths" class="theme-months"></div>
+<label><span data-t="Importar 12 imagens por ordem do nome…">Importar 12 imagens por ordem do nome…</span><input type="file" id="themeImageBatch" accept="image/*" multiple></label>
+<label><span data-t="Escolher imagem…">Escolher imagem…</span><input type="file" id="themeImageFile" accept="image/*"></label>
+<div class="theme-art-preview">
+<div id="themeArtStage" hidden><img id="themeArtImage" alt=""><span id="themeArtMarker" aria-hidden="true"></span></div>
+<div class="theme-crops" id="themeArtCrops" hidden><canvas id="themeCropWide" width="160" height="52"></canvas><canvas id="themeCropTall" width="55" height="125"></canvas></div>
+</div>
+<p id="themeArtEmpty" data-t="Sem imagem para ajustar.">Sem imagem para ajustar.</p>
+<div class="pair" id="themeArtAxes" hidden><label>X <input id="themeArtX" type="range" min="0" max="1000"></label><label>Y <input id="themeArtY" type="range" min="0" max="1000"></label></div>
+<div class="theme-actions"><button class="secondary" type="button" id="themeRemove" data-t="Remover imagem">Remover imagem</button><button class="secondary" type="button" id="themeReset" data-t="Repor foco">Repor foco</button></div>
+<p data-t="As imagens e o foco são guardados com o tema.">As imagens e o foco são guardados com o tema.</p>
+</div>
+</div>
+<section class="theme-live-preview" aria-labelledby="themePreviewTitle">
+<div class="toolbar"><h3 id="themePreviewTitle" data-t="Pré-visualização">Pré-visualização</h3></div>
+<p id="themePreviewName" class="theme-preview-name"></p>
+<div class="theme-preview-stage"><img id="themePreviewImage" alt="" hidden></div>
+<nav class="theme-preview-nav">
+<button type="button" class="secondary" id="themePreviewPrev" disabled>‹</button>
+<output id="themePreviewPage"></output>
+<button type="button" class="secondary" id="themePreviewNext" disabled>›</button>
+</nav>
+<p id="themePreviewStatus" role="status"></p>
+</section>
+</div>
+<div class="theme-footer">
 <div class="theme-actions"><button type="button" id="apply" data-t="Aplicar">Aplicar</button><button type="button" id="overwrite" data-t="Guardar no tema">Guardar no tema</button></div>
-<label><span data-t="Nome do tema">Nome do tema</span><input id="newName" maxlength="60"></label>
-<button type="button" id="saveNew" data-t="Guardar como novo…">Guardar como novo…</button>
+<div class="theme-actions theme-save-new"><label><span data-t="Nome do tema">Nome do tema</span><input id="newName" maxlength="60"></label>
+<button type="button" id="saveNew" data-t="Guardar como novo…">Guardar como novo…</button></div>
+</div>
+<div><button type="button" class="secondary" id="deleteTheme" hidden></button></div>
 <p id="themeStatus" role="status"></p>
 </form>
 </dialog>
 <dialog id="focusDialog">
 <form method="dialog">
 <div class="toolbar"><h2 data-t="Ponto de foco">Ponto de foco</h2><button class="secondary" data-t="Fechar">Fechar</button></div>
+<p id="focusThemeName" class="theme-preview-name"></p>
 <label><span data-t="Imagens dos meses">Imagens dos meses</span><select id="focusSlot"></select></label>
 <p data-t="Clique na parte da imagem que quer manter visível.">Clique na parte da imagem que quer manter visível.</p>
+<div class="focus-preview-layout">
 <div id="focusStage" hidden><img id="focusImage" alt=""><span id="focusMarker" aria-hidden="true"></span></div>
+<div class="theme-crops" id="focusCrops" hidden>
+<canvas id="focusCropWide" width="160" height="52"></canvas>
+<canvas id="focusCropTall" width="55" height="125"></canvas>
+</div>
+</div>
 <p id="focusEmpty" data-t="Sem imagem para ajustar." hidden>Sem imagem para ajustar.</p>
 <div class="pair" id="focusAxes"><label>X <input id="focusX" type="range" min="0" max="1000"></label>
 <label>Y <input id="focusY" type="range" min="0" max="1000"></label></div>

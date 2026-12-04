@@ -116,7 +116,9 @@ async function data() {
   const [cover, csv, ...photos] = await Promise.all(["cover","csv", ...months.map(m => "photo" + m)]
     .map(id => encodeFile(byId(id))));
   return {...request, cover, csv, photos: Object.fromEntries(months.map((m, i) => [m, photos[i]])),
-    page, ui: config.ui, observed: byId("observed").checked, landscape: byId("orientation").value === "1", style: draft, focus};
+    page, ui: config.ui, showHolidays: byId("showHolidays").checked,
+    showMoon: byId("showMoon").checked, showSeasons: byId("showSeasons").checked,
+    showDetails: byId("showDetails").checked, observed: byId("observed").checked, landscape: byId("orientation").value === "1", style: draft, focus};
 }
 
 async function post(path, payload) {
@@ -157,11 +159,17 @@ function focusFile(slot) {
   return byId(slot === "0" ? "cover" : "photo" + slot).files[0];
 }
 
+const themeImageURL = image => "/art?image=" + encodeURIComponent(image);
+const collectionImageURL = (folder, month) => "./art/" + encodeURIComponent(folder) + "/" + month + ".jpg";
+
 function activeFocus(slot) {
   if (focus[slot]) return focus[slot];
-  const folder = config.art[config.themes[byId("theme").value].collection];
+  if (focusFile(slot)) return [.5, .5];
+  const style = config.themes[byId("theme").value];
+  const folder = config.art[style.collection];
   const month = slot === "0" ? 5 : Number(slot);
-  return (!focusFile(slot) && config.artFocus[folder]?.[month-1]) || [.5, .5];
+  const ownImage = style.artwork?.[month];
+  return (ownImage ? ownImage.focus : config.artFocus[folder]?.[month-1]) || [.5, .5];
 }
 
 function showMarker(point) {
@@ -170,21 +178,38 @@ function showMarker(point) {
   byId("focusMarker").style.top = (y * 100) + "%";
   byId("focusX").value = Math.round(x * 1000);
   byId("focusY").value = Math.round(y * 1000);
+  updateFocusCrops();
 }
+
+function updateFocusCrops() {
+  const image = byId("focusImage");
+  if (byId("focusStage").hidden || !image.complete || !image.naturalWidth) return;
+  const point = activeFocus(byId("focusSlot").value);
+  paintArtworkCrops(image, point, ["focusCropWide", "focusCropTall"]);
+  byId("focusCrops").hidden = false;
+}
+
+byId("focusImage").addEventListener("load", updateFocusCrops);
+byId("focusImage").addEventListener("error", () => { byId("focusCrops").hidden = true; });
 
 function showFocusImage() {
   const slot = byId("focusSlot").value;
   const file = focusFile(slot);
-  const folder = config.art[config.themes[byId("theme").value].collection];
+  const style = config.themes[byId("theme").value];
+  const folder = config.art[style.collection];
   const month = slot === "0" ? "05" : slot.padStart(2, "0");
+  const ownImage = style.artwork?.[Number(month)];
   if (focusObjectUrl) URL.revokeObjectURL(focusObjectUrl);
   focusObjectUrl = file ? URL.createObjectURL(file) : undefined;
-  const src = focusObjectUrl || (folder && "./art/" + encodeURIComponent(folder) + "/" + month + ".jpg");
+  const src = focusObjectUrl || (ownImage && themeImageURL(ownImage.image)) ||
+    (folder && collectionImageURL(folder, month));
   byId("focusStage").hidden = !src;
+  byId("focusCrops").hidden = true;
   byId("focusAxes").hidden = !src;
   byId("focusEmpty").hidden = Boolean(src);
   byId("resetFocus").disabled = !src;
   if (src) {
+    byId("focusImage").alt = byId("focusSlot").selectedOptions[0].textContent;
     byId("focusImage").src = src;
     showMarker(activeFocus(slot));
   } else {
@@ -199,6 +224,7 @@ function setFocus(x, y) {
 }
 
 byId("editFocus").addEventListener("click", () => {
+  byId("focusThemeName").textContent = byId("theme").selectedOptions[0].textContent;
   options("focusSlot", [["0", t("Imagem de capa…")], ...Object.entries(config.months)]);
   showFocusImage();
   byId("focusDialog").showModal();
@@ -221,13 +247,257 @@ byId("resetFocus").addEventListener("click", () => {
   schedule();
 });
 
+let editorArtwork = {};
+let originalArtwork = {};
+let artworkMonth = "1";
+let editorCollection;
+let artworkURL;
+let themeSavePending = false;
+let themePage = 0;
+let themePreviewRevision = 0;
+let themePreviewTimer;
+const encodedThemeImages = new WeakMap();
+
+function themePageForMonth(month) {
+  return Math.floor((Number(month) - 1) / config.layouts[byId("layout").value][0]);
+}
+
+function selectThemeTab(tab) {
+  for (const id of ["themeStyleTab", "themeArtTab"]) {
+    const button = byId(id);
+    const active = id === tab;
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+    byId(button.getAttribute("aria-controls")).hidden = !active;
+  }
+}
+
+for (const id of ["themeStyleTab", "themeArtTab"]) {
+  byId(id).addEventListener("click", () => selectThemeTab(id));
+  byId(id).addEventListener("keydown", event => {
+    if (!config.themeArtwork || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    let next;
+    if (event.key === "Home") next = "themeStyleTab";
+    else if (event.key === "End") next = "themeArtTab";
+    else next = id === "themeStyleTab" ? "themeArtTab" : "themeStyleTab";
+    selectThemeTab(next);
+    byId(next).focus();
+  });
+}
+
+function queueThemePreview() {
+  if (!byId("editor").open) return;
+  const revision = ++themePreviewRevision;
+  clearTimeout(themePreviewTimer);
+  themePreviewTimer = setTimeout(() => refreshThemePreview(revision), 220);
+}
+
+async function refreshThemePreview(revision) {
+  try {
+    const request = await data();
+    request.page = themePage;
+    request.style = readStyle();
+    if (config.themeArtwork) {
+      request.themeDraft = {inheritArtwork: byId("themeInherit").checked, artwork: await editedArtwork()};
+      request.focus = Object.fromEntries(Object.entries(request.focus).filter(([slot]) => focusFile(slot)));
+    }
+    if (revision !== themePreviewRevision || !byId("editor").open) return;
+    const result = await (await post("/preview", request)).json();
+    if (revision !== themePreviewRevision || !byId("editor").open) return;
+    themePage = result.page;
+    const image = byId("themePreviewImage");
+    image.src = "data:image/jpeg;base64," + result.image;
+    image.hidden = false;
+    byId("themePreviewPage").textContent = (themePage + 1) + " / " + result.count;
+    byId("themePreviewPrev").disabled = themePage === 0;
+    byId("themePreviewNext").disabled = themePage + 1 >= result.count;
+    byId("themePreviewStatus").textContent = "";
+  } catch (error) {
+    if (revision === themePreviewRevision && byId("editor").open) {
+      byId("themePreviewStatus").textContent = error.message;
+    }
+  }
+}
+
+for (const [id, delta] of [["themePreviewPrev", -1], ["themePreviewNext", 1]]) {
+  byId(id).addEventListener("click", () => {
+    themePage += delta;
+    queueThemePreview();
+  });
+}
+byId("themeStyle").addEventListener("input", queueThemePreview);
+byId("themeStyle").addEventListener("change", queueThemePreview);
+byId("themeInherit").addEventListener("change", renderArtworkEditor);
+
+function releaseArtworkURL() {
+  if (artworkURL) URL.revokeObjectURL(artworkURL);
+  artworkURL = undefined;
+}
+
+function visibleArtwork(month) {
+  const item = editorArtwork[month];
+  if (item) return item;
+  if (editorCollection && byId("themeInherit").checked) return {inherit: true};
+}
+
+function renderArtworkEditor() {
+  themePage = themePageForMonth(artworkMonth);
+  queueThemePreview();
+  const item = visibleArtwork(artworkMonth);
+  for (const button of byId("themeMonths").children) {
+    const month = button.value;
+    button.textContent = config.months[month] + (visibleArtwork(month) ? " ✓" : "");
+    button.setAttribute("aria-pressed", String(month === artworkMonth));
+  }
+  releaseArtworkURL();
+  const image = byId("themeArtImage");
+  artworkURL = item?.file ? URL.createObjectURL(item.file) : undefined;
+  const src = artworkURL || (item?.image && themeImageURL(item.image)) ||
+    (item?.inherit && collectionImageURL(editorCollection, artworkMonth.padStart(2, "0")));
+  byId("themeArtStage").hidden = !src;
+  byId("themeArtAxes").hidden = !src;
+  byId("themeArtCrops").hidden = true;
+  byId("themeArtEmpty").hidden = Boolean(src);
+  byId("themeRemove").disabled = !editorArtwork[artworkMonth];
+  byId("themeReset").disabled = !editorArtwork[artworkMonth];
+  if (src) {
+    image.alt = config.months[artworkMonth];
+    image.src = src;
+    if (image.complete) updateArtworkCrops();
+  } else {
+    image.removeAttribute("src");
+  }
+}
+
+function updateArtworkCrops() {
+  const image = byId("themeArtImage");
+  const item = visibleArtwork(artworkMonth);
+  if (!item || !image.naturalWidth) return;
+  const saved = item.inherit ? config.artFocus[editorCollection]?.[Number(artworkMonth) - 1] : null;
+  const [x, y] = item.focus || saved || [.5, .5];
+  byId("themeArtMarker").style.left = (100 * x) + "%";
+  byId("themeArtMarker").style.top = (100 * y) + "%";
+  byId("themeArtX").value = Math.round(x * 1000);
+  byId("themeArtY").value = Math.round(y * 1000);
+  byId("themeArtCrops").hidden = false;
+  paintArtworkCrops(image, [x, y], ["themeCropWide", "themeCropTall"]);
+}
+
+function paintArtworkCrops(image, [x, y], canvasIds) {
+  for (const id of canvasIds) {
+    const canvas = byId(id);
+    const {width, height} = canvas;
+    const iw = image.naturalWidth, ih = image.naturalHeight;
+    const scale = Math.max(width / iw, height / ih);
+    const w = width / scale, h = height / scale;
+    const left = Math.min(Math.max(iw * x - w / 2, 0), Math.max(0, iw - w));
+    const top = Math.min(Math.max(ih * y - h / 2, 0), Math.max(0, ih - h));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(image, left, top, w, h, 0, 0, width, height);
+  }
+}
+
+function setArtworkFocus(point) {
+  const item = visibleArtwork(artworkMonth);
+  if (!item) return;
+  if (point === null && item.inherit) delete editorArtwork[artworkMonth];
+  else editorArtwork[artworkMonth] = {...item, focus: point};
+  byId("themeRemove").disabled = !editorArtwork[artworkMonth];
+  byId("themeReset").disabled = !editorArtwork[artworkMonth];
+  updateArtworkCrops();
+  themePage = themePageForMonth(artworkMonth);
+  queueThemePreview();
+}
+
+byId("themeArtImage").addEventListener("load", updateArtworkCrops);
+byId("themeArtImage").addEventListener("click", event => {
+  const rect = event.target.getBoundingClientRect();
+  const clamp = value => Math.max(0, Math.min(1, value));
+  setArtworkFocus([clamp((event.clientX - rect.left) / rect.width),
+    clamp((event.clientY - rect.top) / rect.height)]);
+});
+for (const id of ["themeArtX", "themeArtY"]) {
+  byId(id).addEventListener("input", () =>
+    setArtworkFocus([byId("themeArtX").value / 1000, byId("themeArtY").value / 1000]));
+}
+byId("themeReset").addEventListener("click", () => setArtworkFocus(null));
+byId("themeRemove").addEventListener("click", () => {
+  delete editorArtwork[artworkMonth];
+  renderArtworkEditor();
+});
+byId("themeImageFile").addEventListener("change", event => {
+  const input = event.target;
+  const file = input.files[0];
+  if (file) {
+    editorArtwork[artworkMonth] = {file, focus: null};
+    renderArtworkEditor();
+  }
+  input.value = "";
+});
+byId("themeImageBatch").addEventListener("change", event => {
+  const input = event.target;
+  const files = Array.from(input.files);
+  input.value = "";
+  if (files.length !== 12) {
+    byId("themeStatus").textContent = t("Selecione exatamente 12 imagens.");
+    return;
+  }
+  files.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase(), "en", {numeric: false}));
+  editorArtwork = Object.fromEntries(files.map((file, index) => [index + 1, {file, focus: null}]));
+  byId("themeStatus").textContent = "";
+  renderArtworkEditor();
+});
+byId("editor").addEventListener("close", () => {
+  clearTimeout(themePreviewTimer);
+  themePreviewRevision++;
+  releaseArtworkURL();
+});
+
+async function encodeThemeImage(file) {
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1800 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", .94).split(",", 2)[1];
+  } finally {
+    image.close();
+  }
+}
+
+async function editedArtwork() {
+  const changes = {};
+  const artwork = editorArtwork;
+  const original = originalArtwork;
+  const edited = Object.entries({...original, ...artwork}).filter(([month]) => artwork[month] !== original[month]);
+  for (const [month] of edited) {
+    const item = artwork[month];
+    if (!item) {
+      changes[month] = null;
+    } else {
+      if (item.file && !encodedThemeImages.has(item.file)) {
+        encodedThemeImages.set(item.file, encodeThemeImage(item.file));
+      }
+      changes[month] = {focus: item.focus, inherit: item.inherit === true,
+        upload: item.file ? await encodedThemeImages.get(item.file) : ""};
+    }
+  }
+  return changes;
+}
+
 function editTheme() {
   const style = draft || config.themes[byId("theme").value];
   options("shape", config.shapes.map(n => [n, t(n)]), style.shape);
   options("font", config.fonts.map(n => [n, n]), style.font);
-  const fields = [...Object.entries(colorLabels).map(([key, name]) => [key, t(name), style[key]]),
-    ...style.months.map((value, i) => [String(i), config.months[i + 1], value])];
-  byId("colors").replaceChildren(...fields.map(([key, name, value]) => {
+  const colorField = ([key, name, value]) => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "color";
@@ -235,10 +505,51 @@ function editTheme() {
     input.value = "#" + value;
     label.append(document.createTextNode(name), input);
     return label;
-  }));
-  byId("newName").value = "";
+  };
+  byId("colors").replaceChildren(...Object.entries(colorLabels)
+    .map(([key, name]) => colorField([key, t(name), style[key]])));
+  byId("monthColors").replaceChildren(...style.months
+    .map((value, i) => colorField([String(i), config.months[i + 1], value])));
+  const themeKey = byId("theme").value;
+  const themeName = config.themeLabels[themeKey] || themeKey;
+  byId("newName").value = themeName;
+  byId("themePreviewName").textContent = themeName;
+  const action = config.themeChanges?.[themeKey];
+  const deleteButton = byId("deleteTheme");
+  deleteButton.hidden = !action;
+  if (action) deleteButton.textContent = t(action === "restore" ? "Repor tema original…" : "Apagar tema…");
   byId("themeStatus").textContent = "";
+  byId("themePreviewStatus").textContent = "";
+  byId("themePreviewImage").alt = t("Pré-visualização");
+  byId("themePreviewImage").hidden = true;
+  byId("themePreviewPage").textContent = "";
+  byId("themePreviewPrev").disabled = true;
+  byId("themePreviewNext").disabled = true;
+  byId("themePreviewPrev").setAttribute("aria-label", "‹ " + t("Pré-visualização"));
+  byId("themePreviewNext").setAttribute("aria-label", t("Pré-visualização") + " ›");
+  byId("themeArtTab").hidden = !config.themeArtwork;
+  selectThemeTab("themeStyleTab");
+  if (config.themeArtwork) {
+    const source = config.themes[themeKey];
+    editorCollection = config.art[source.collection];
+    originalArtwork = source.artwork || {};
+    editorArtwork = {...originalArtwork};
+    artworkMonth = String(Math.min(page * config.layouts[byId("layout").value][0] + 1, 12));
+    byId("themeInherit").checked = Boolean(source.collection);
+    byId("themeInheritRow").hidden = !source.collection;
+    byId("themeMonths").replaceChildren(...Object.keys(config.months).map(month => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.value = month;
+      button.addEventListener("click", () => { artworkMonth = month; renderArtworkEditor(); });
+      return button;
+    }));
+    renderArtworkEditor();
+  }
+  themePage = page;
   byId("editor").showModal();
+  queueThemePreview();
 }
 
 function readStyle() {
@@ -248,20 +559,58 @@ function readStyle() {
 }
 
 async function saveTheme(replace) {
+  if (themeSavePending) return;
   const source = byId("theme").value;
   const name = replace ? source : byId("newName").value.trim();
+  const payload = {name, source, replace, ui: config.ui, style: readStyle()};
+  themeSavePending = true;
   try {
-    const result = await (await post("/theme", {name, source, replace, ui: config.ui, style: readStyle()})).json();
+    if (config.themeArtwork) {
+      payload.inheritArtwork = byId("themeInherit").checked;
+      payload.artwork = await editedArtwork();
+    }
+    const result = await (await post("/theme", payload)).json();
     config.themes[result.name] = result.style;
     config.themeLabels = result.themeLabels;
+    config.themeChanges = result.themeChanges;
     options("theme", Object.entries(config.themeLabels), result.name);
     draft = undefined;
+    for (const slot of Object.keys(focus)) if (!focusFile(slot)) delete focus[slot];
     byId("editor").close();
     schedule();
   } catch (error) {
     byId("themeStatus").textContent = error.message;
+  } finally {
+    themeSavePending = false;
   }
 }
+
+byId("deleteTheme").addEventListener("click", async () => {
+  const name = byId("theme").value;
+  const action = config.themeChanges?.[name];
+  if (!action || themeSavePending) return;
+  const question = action === "restore"
+    ? "Repor o tema original «{name}»? As alterações guardadas serão removidas."
+    : "Apagar o tema personalizado «{name}»?";
+  if (!confirm(t(question).replace("{name}", () => config.themeLabels[name]))) return;
+  themeSavePending = true;
+  try {
+    const result = await (await post("/theme/delete", {name, ui: config.ui})).json();
+    if (result.style) config.themes[name] = result.style;
+    else delete config.themes[name];
+    config.themeLabels = result.themeLabels;
+    config.themeChanges = result.themeChanges;
+    options("theme", Object.entries(config.themeLabels), result.style ? name : "Bosque");
+    draft = undefined;
+    for (const slot of Object.keys(focus)) if (!focusFile(slot)) delete focus[slot];
+    byId("editor").close();
+    schedule();
+  } catch (error) {
+    byId("themeStatus").textContent = error.message;
+  } finally {
+    themeSavePending = false;
+  }
+});
 
 byId("settings").addEventListener("change", event => {
   const id = event.target.id;

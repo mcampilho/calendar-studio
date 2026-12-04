@@ -7,12 +7,38 @@ LANGUAGE_CODES = dict(zip(("pt","en","es","fr","de","it"),
 
 _ROWS = """
 Estúdio de Calendários|calendar-studio|calendar-studio|calendar-studio|calendar-studio|calendar-studio
+Cores do calendário|Calendar colours|Colores del calendario|Couleurs du calendrier|Kalenderfarben|Colori del calendario
+Cores dos meses|Month colours|Colores de los meses|Couleurs des mois|Monatsfarben|Colori dei mesi
+Estilo|Style|Estilo|Style|Stil|Stile
+Usar imagens da coleção nos meses sem imagem própria|Use collection images in months without a custom image|Usar imágenes de la colección en meses sin imagen propia|Utiliser les images de la collection pour les mois sans image personnalisée|Sammlungsbilder für Monate ohne eigenes Bild verwenden|Usa le immagini della raccolta per i mesi senza immagine personalizzata
+Importar 12 imagens por ordem do nome…|Import 12 images in filename order…|Importar 12 imágenes por orden de nombre…|Importer 12 images par ordre de nom…|12 Bilder nach Dateiname importieren…|Importa 12 immagini in ordine di nome…
+Selecione exatamente 12 imagens.|Select exactly 12 images.|Selecciona exactamente 12 imágenes.|Sélectionnez exactement 12 images.|Wählen Sie genau 12 Bilder aus.|Seleziona esattamente 12 immagini.
+Escolher imagem…|Choose image…|Elegir imagen…|Choisir une image…|Bild auswählen…|Scegli immagine…
+Remover imagem|Remove image|Quitar imagen|Retirer l’image|Bild entfernen|Rimuovi immagine
+As imagens e o foco são guardados com o tema.|Images and focal points are saved with the theme.|Las imágenes y los puntos focales se guardan con el tema.|Les images et les points focaux sont enregistrés avec le thème.|Bilder und Fokuspunkte werden mit dem Thema gespeichert.|Le immagini e i punti focali vengono salvati con il tema.
 Ponto de foco|Focal point|Punto focal|Point focal|Fokuspunkt|Punto focale
 Clique na parte da imagem que quer manter visível.|Click the part of the image you want to keep visible.|Haz clic en la parte de la imagen que quieres mantener visible.|Cliquez sur la partie de l’image à garder visible.|Klicken Sie auf den Bildbereich, der sichtbar bleiben soll.|Fai clic sulla parte dell’immagine da mantenere visibile.
 Repor foco|Reset focus|Restablecer foco|Réinitialiser le point focal|Fokus zurücksetzen|Ripristina punto focale
 Sem imagem para ajustar.|No image to adjust.|No hay imagen para ajustar.|Aucune image à ajuster.|Kein Bild zum Anpassen.|Nessuna immagine da regolare.
 Modo claro|Light mode|Modo claro|Mode clair|Heller Modus|Modalità chiara
 Modo escuro|Dark mode|Modo oscuro|Mode sombre|Dunkler Modus|Modalità scura
+Mostrar feriados|Show holidays|Mostrar festivos|Afficher les jours fériés|Feiertage anzeigen|Mostra festività
+Fases da Lua|Moon phases|Fases de la Luna|Phases de la Lune|Mondphasen|Fasi lunari
+Início das estações|Start of seasons|Inicio de las estaciones|Début des saisons|Jahreszeitenbeginn|Inizio delle stagioni
+Página de detalhes|Details page|Página de detalles|Page récapitulative|Detailseite|Pagina di riepilogo
+Datas e eventos|Dates and events|Fechas y eventos|Dates et événements|Termine und Ereignisse|Date ed eventi
+Evento|Event|Evento|Événement|Ereignis|Evento
+Data|Date|Fecha|Date|Datum|Data
+Hora (UTC)|Time (UTC)|Hora (UTC)|Heure (UTC)|Uhrzeit (UTC)|Ora (UTC)
+Dados astronómicos disponíveis de 1700 a 2200.|Astronomical data are available from 1700 to 2200.|Datos astronómicos disponibles de 1700 a 2200.|Données astronomiques disponibles de 1700 à 2200.|Astronomische Daten verfügbar von 1700 bis 2200.|Dati astronomici disponibili dal 1700 al 2200.
+Lua nova|New moon|Luna nueva|Nouvelle lune|Neumond|Luna nuova
+Quarto crescente|First quarter|Cuarto creciente|Premier quartier|Erstes Viertel|Primo quarto
+Lua cheia|Full moon|Luna llena|Pleine lune|Vollmond|Luna piena
+Quarto minguante|Last quarter|Cuarto menguante|Dernier quartier|Letztes Viertel|Ultimo quarto
+Equinócio de março|March equinox|Equinoccio de marzo|Équinoxe de mars|März-Tagundnachtgleiche|Equinozio di marzo
+Solstício de junho|June solstice|Solsticio de junio|Solstice de juin|Junisonnenwende|Solstizio di giugno
+Equinócio de setembro|September equinox|Equinoccio de septiembre|Équinoxe de septembre|September-Tagundnachtgleiche|Equinozio di settembre
+Solstício de dezembro|December solstice|Solsticio de diciembre|Solstice de décembre|Dezembersonnenwende|Solstizio di dicembre
 Ano|Year|Año|Année|Jahr|Anno
 Idioma|Language|Idioma|Langue|Sprache|Lingua
 País ou território|Country or territory|País o territorio|Pays ou territoire|Land oder Gebiet|Paese o territorio
@@ -45,6 +71,10 @@ Contorno|Outline|Contorno|Contour|Kontur|Contorno
 Feriados|Holidays|Festivos|Jours fériés|Feiertage|Festività
 Cor do mês|Month colour|Color del mes|Couleur du mois|Monatsfarbe|Colore del mese
 Aplicar|Apply|Aplicar|Appliquer|Anwenden|Applica
+Apagar tema…|Delete theme…|Eliminar tema…|Supprimer le thème…|Thema löschen…|Elimina tema…
+Repor tema original…|Restore original theme…|Restaurar tema original…|Rétablir le thème d’origine…|Originalthema wiederherstellen…|Ripristina tema originale…
+Apagar o tema personalizado «{name}»?|Delete the custom theme “{name}”?|¿Eliminar el tema personalizado «{name}»?|Supprimer le thème personnalisé « {name} » ?|Benutzerdefiniertes Thema „{name}“ löschen?|Eliminare il tema personalizzato «{name}»?
+Repor o tema original «{name}»? As alterações guardadas serão removidas.|Restore the original theme “{name}”? Saved changes will be removed.|¿Restaurar el tema original «{name}»? Se eliminarán los cambios guardados.|Rétablir le thème d’origine « {name} » ? Les modifications enregistrées seront supprimées.|Originalthema „{name}“ wiederherstellen? Gespeicherte Änderungen werden entfernt.|Ripristinare il tema originale «{name}»? Le modifiche salvate saranno rimosse.
 Guardar no tema|Save to theme|Guardar en el tema|Enregistrer dans le thème|Im Thema speichern|Salva nel tema
 Guardar como novo…|Save as new…|Guardar como nuevo…|Enregistrer sous…|Als neues Thema speichern…|Salva come nuovo…
 Nome do tema|Theme name|Nombre del tema|Nom du thème|Name des Themas|Nome del tema

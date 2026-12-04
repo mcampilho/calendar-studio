@@ -24,9 +24,6 @@ def pdf(design, path):
     from reportlab.pdfgen.canvas import Canvas
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import Paragraph
-    from reportlab.lib.styles import ParagraphStyle
-    from xml.sax.saxutils import escape
     from calendar_model import font
 
     w, h = (value * 72 / 25.4 for value in design.dimensions)
@@ -36,34 +33,37 @@ def pdf(design, path):
         image = render(design, page, round(w * 300 / 72))
         document.drawImage(ImageReader(image_stream(image)), 0, 0, w, h)
         document.showPage()
-    if design.dates:
+    if design.detail_pages:
         face = font(12)
         name = "Helvetica"
         if getattr(face, "path", None):
             pdfmetrics.registerFont(TTFont("CalendarText", face.path))
             name = "CalendarText"
-        style = ParagraphStyle("holiday", fontName=name, fontSize=10, leading=13)
         margin = 35
-
-        def header():
+        inner = w - 2*margin
+        columns = (margin, margin + inner*.18, margin + inner*.35)
+        muted_ink = design.style["ink"]
+        for rows in design.detail_pages:
+            document.setFillColor(HexColor("#" + muted_ink))
             document.setFont(name, 23)
-            document.setFillColor(HexColor("#" + design.style["ink"]))
-            document.drawString(margin, h - 49, f"{design.holiday_title} · {design.year}")
+            document.drawString(margin, h - 49, f"{design.detail_title} · {design.year}")
             document.setFont(name, 10)
             document.drawString(margin, h - 67, design.country)
-            return h - 92
-
-        y = header()
-        for day, title in design.dates.items():
-            entry = Paragraph(escape(title), style)
-            _, row_height = entry.wrap(w - 2 * margin - 48, h - 130)
-            if y - row_height < margin:
-                document.showPage()
-                y = header()
-            document.setFillColor(HexColor("#" + RED))
-            document.drawString(margin, y - 10, f"{day:%d/%m}")
-            entry.drawOn(document, margin + 48, y - row_height)
-            y -= row_height + 7
+            for x, title in zip(columns, design.detail_columns):
+                document.drawString(x, h - 93, title)
+            step = min(23, (h - 93 - margin) / (len(rows)+1))
+            for index, (day, time, title) in enumerate(rows, 1):
+                y = h - 93 - index*step
+                document.setFont(name, 10)
+                document.drawString(columns[0], y, day.isoformat())
+                document.drawString(columns[1], y, time)
+                text = " ".join(title.split())
+                measured = pdfmetrics.stringWidth(text, name, 10)
+                available = w - margin - columns[2]
+                if measured > available:
+                    document.setFont(name, max(1, 10 * available / measured))
+                document.drawString(columns[2], y, text)
+            document.showPage()
     document.save()
 
 
@@ -194,20 +194,30 @@ def word(design, path):
                     if is_holiday:
                         fill(cell, "F8E2E6")
                     label(p, value or "", day_size, settings["holiday"] if is_holiday else ink, row == 1 or bool(is_holiday))
+                    if row > 1:
+                        marks = "".join(symbol for symbol, _, _ in design.sky(month, value))
+                        if marks:
+                            label(p, " " + marks, max(6, day_size - 2), ink)
                     if is_holiday and monthly:
                         label(cell.add_paragraph(), is_holiday, 8, RED)
             frame.paragraphs[-1].paragraph_format.line_spacing = Pt(3)
             frame.paragraphs[-1].add_run(" ").font.size = Pt(3)
-        label(document.add_paragraph(), "●  " + design.holiday_title, 9, RED)
-        if design.notice:
-            label(document.add_paragraph(), design.notice, 8)
-    if design.dates:
+        if design.legend:
+            label(document.add_paragraph(), design.legend, 9)
+        if design.display_notice:
+            label(document.add_paragraph(), design.display_notice, 8)
+    for rows in design.detail_pages:
         document.add_page_break()
-        document.add_heading(f"{design.holiday_title} {design.year}", level=1)
-        for day, value in design.dates.items():
-            p = document.add_paragraph()
-            label(p, f"{day:%d/%m}  ", 10, RED, True)
-            label(p, value, 10)
+        document.add_heading(f"{design.detail_title} · {design.year}", level=1)
+        table = document.add_table(rows=1, cols=3)
+        table.style = "Light Shading"
+        for cell, heading in zip(table.rows[0].cells, design.detail_columns):
+            label(cell.paragraphs[0], heading, 10, ink, True)
+        for day, time, title in rows:
+            for cell, value in zip(table.add_row().cells, (day.isoformat(), time, title)):
+                p = cell.paragraphs[0]
+                p.paragraph_format.space_after = Pt(2)
+                label(p, value, 9)
     document.save(path)
 
 
@@ -291,8 +301,14 @@ def excel(design, path):
                                 color=settings["holiday"] if is_holiday else ink,
                                 fill="F8E2E6" if is_holiday else color if row == start + 2 or tags else "FFFFFF",
                                 bold=bool(is_holiday) or row == start + 2)
-                    if is_holiday:
-                        item.comment = Comment(is_holiday, design.holiday_title)
+                    events = design.sky(month, value) if row > start + 2 else ()
+                    if events:
+                        marks = "".join(symbol for symbol, _, _ in events)
+                        item.number_format = f'0" {marks}"'
+                    notes = ([is_holiday] if is_holiday else []) + [
+                        f"{title} · {time} UTC" for _, title, time in events]
+                    if notes:
+                        item.comment = Comment("\n".join(notes), design.detail_title)
             border_style = {"Linha dupla": "double", "Linha grossa": "thick"}.get(settings["shape"])
             if border_style:
                 edge = Side(style=border_style, color=settings["outline"])
@@ -305,21 +321,25 @@ def excel(design, path):
                             right=edge if col_index == col+6 else None)
         footer = beginning + ((len(months) + cols - 1) // cols) * 11
         sheet.merge_cells(start_row=footer, start_column=1, end_row=footer, end_column=last_col)
-        cell(sheet, footer, 1, "● " + design.holiday_title + (" · " + design.notice if design.notice else ""),
-             color=settings["title"])
+        cell(sheet, footer, 1, " · ".join(filter(None, (design.legend, design.display_notice))), color=settings["title"])
         sheet.print_area = f"A1:{get_column_letter(last_col)}{footer}"
-    sheet = book.create_sheet(design.holiday_title)
-    sheet.column_dimensions["A"].width = 16
-    sheet.column_dimensions["B"].width = 75
-    cell(sheet, 1, 1, str(design.year), bold=True)
-    cell(sheet, 1, 2, design.holiday_title, bold=True)
-    for row, (day, value) in enumerate(design.dates.items(), 2):
-        cell(sheet, row, 1, day.isoformat(), color=RED)
-        cell(sheet, row, 2, value).alignment = Alignment(wrap_text=True, vertical="center")
-        sheet.row_dimensions[row].height = max(20, 15 * ((len(value) + 60) // 61))
-    if design.notice:
-        cell(sheet, sheet.max_row + 1, 2, design.notice)
-    sheet.freeze_panes = "B2"
+    if design.detail_pages:
+        sheet = book.create_sheet(design.detail_title)
+        sheet.column_dimensions["A"].width = 16
+        sheet.column_dimensions["B"].width = 15
+        sheet.column_dimensions["C"].width = 59
+        sheet.print_title_rows = "1:1"
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.page_setup.fitToWidth = 1
+        sheet.page_setup.fitToHeight = 0
+        for col, value in enumerate(design.detail_columns, 1):
+            cell(sheet, 1, col, value, bold=True)
+        for row, (day, time, title) in enumerate((r for page in design.detail_pages for r in page), 2):
+            cell(sheet, row, 1, day).number_format = "yyyy-mm-dd"
+            cell(sheet, row, 2, time)
+            cell(sheet, row, 3, title).alignment = Alignment(wrap_text=True, vertical="center")
+            sheet.row_dimensions[row].height = max(20, 15 * ((len(title) + 60) // 61))
+        sheet.freeze_panes = "B2"
     book.save(path)
 
 

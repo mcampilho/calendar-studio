@@ -13,9 +13,10 @@ from babel import Locale
 from babel.dates import get_day_names, get_month_names
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from astronomy_events import FIRST_YEAR, LAST_YEAR, astronomical_events
 from art_themes import SEASONAL_ART, SEASONAL_SWATCH
 from localization import translate
-from theme_store import read_themes
+from theme_store import artwork_path, read_themes
 
 ROOT = Path(__file__).resolve().parent
 LANG = {
@@ -213,6 +214,15 @@ def default_focus(path):
     return None
 
 
+def collection_artwork(collection, month):
+    folder = ART_COLLECTIONS.get(collection)
+    if folder:
+        path = ROOT / "art" / folder / f"{month:02}.jpg"
+        if path.is_file():
+            return path
+    return None
+
+
 @dataclass
 class Design:
     year: int
@@ -230,6 +240,71 @@ class Design:
     notice: str = ""
     override: dict | None = None
     focus: dict = field(default_factory=dict)
+    artwork_draft: dict | None = None
+    show_holidays: bool = True
+    show_moon: bool = False
+    show_seasons: bool = False
+    show_details: bool = True
+
+    def calendar_text(self, text):
+        return translate(LANG[self.lang][0].split("_")[0], text)
+
+    @property
+    def display_notice(self):
+        warnings = [self.notice] if self.show_holidays and self.notice else []
+        if (self.show_moon or self.show_seasons) and not FIRST_YEAR <= self.year <= LAST_YEAR:
+            warnings.append(self.calendar_text("Dados astronómicos disponíveis de 1700 a 2200."))
+        return " · ".join(warnings)
+
+    @cached_property
+    def sky_by_day(self):
+        grouped = {}
+        for moment, symbol, title in astronomical_events(self.year, self.show_moon, self.show_seasons):
+            grouped.setdefault(moment.date(), []).append(
+                (symbol, self.calendar_text(title), moment.strftime("%H:%M")))
+        return grouped
+
+    def sky(self, month, day):
+        return self.sky_by_day.get(date(self.year, month, day), ()) if day else ()
+
+    @property
+    def marked_date_count(self):
+        dates = set(self.dates) if self.show_holidays else set()
+        return len(dates | self.sky_by_day.keys())
+
+    @property
+    def legend(self):
+        labels = []
+        if self.show_holidays:
+            labels.append('■ ' + self.holiday_title)
+        if self.show_moon:
+            labels.append("● ◐ ○ ◑ " + self.calendar_text("Fases da Lua"))
+        if self.show_seasons:
+            labels.append("◆ " + self.calendar_text("Início das estações"))
+        return "  ·  ".join(labels)
+
+    @property
+    def detail_title(self):
+        return self.calendar_text("Datas e eventos")
+
+    @property
+    def detail_columns(self):
+        return tuple(self.calendar_text(label) for label in ("Data", "Hora (UTC)", "Evento"))
+
+    @cached_property
+    def detail_pages(self):
+        if not self.show_details:
+            return ()
+        rows = [(day, "", title) for day, title in self.dates.items()] if self.show_holidays else []
+        rows.extend((day, time, title) for day, events in self.sky_by_day.items() for _, title, time in events)
+        rows.sort()
+        limit = 18 if self.landscape else 27
+        return tuple(rows[i:i+limit] for i in range(0, len(rows), limit))
+
+    @property
+    def page_count(self):
+        return len(self.groups) + len(self.detail_pages)
+
 
     @cached_property
     def style(self):
@@ -274,14 +349,21 @@ class Design:
         grid = calendar.Calendar(self.first).monthdayscalendar(self.year, month)
         return grid + [[0] * 7 for _ in range(6 - len(grid))]
 
+    def theme_artwork(self, month):
+        if self.artwork_draft is not None:
+            return self.artwork_draft.get(str(month), (None, None))
+        item = self.style.get("artwork", {}).get(str(month))
+        if item:
+            path = artwork_path(item["image"])
+            if path.is_file():
+                return path, item.get("focus")
+        return None, None
+
     def illustration(self, month):
-        collection = self.style["collection"]
-        folder = ART_COLLECTIONS.get(collection)
-        if folder:
-            candidate = ROOT / "art" / folder / f"{month:02}.jpg"
-            if candidate.exists():
-                return candidate
-        return None
+        path, _ = self.theme_artwork(month)
+        if path:
+            return path
+        return collection_artwork(self.style["collection"], month)
 
     def image_for_focus(self, month):
         if month == 0:
@@ -289,9 +371,12 @@ class Design:
         return self.photos.get(month) or self.illustration(month)
 
     def focused(self, source, slot):
-        if source and slot in self.focus:
-            return FocusedPhoto(source, self.focus[slot])
-        return source
+        point = self.focus.get(slot)
+        if source and point is None:
+            path, saved = self.theme_artwork(slot or 5)
+            if path == source:
+                point = saved
+        return FocusedPhoto(source, point) if source and point is not None else source
 
     @property
     def banner(self):
@@ -309,7 +394,7 @@ class Design:
         return self.focused(self.illustration(month), month)
 
     def holiday(self, month, day):
-        return self.dates.get(date(self.year, month, day)) if day else None
+        return self.dates.get(date(self.year, month, day)) if day and self.show_holidays else None
 
 
 @lru_cache(maxsize=256)
@@ -427,6 +512,22 @@ def render(design, page=0, width=1200):
     margin = round(width * .05)
     inner = width - 2 * margin
     top = margin
+    if page >= len(design.groups):
+        rows = design.detail_pages[page - len(design.groups)]
+        label(margin, top + 18*scale, f"{design.detail_title} · {design.year}", 34, bold=True, limit=inner)
+        label(margin, top + 55*scale, design.country, 19, limit=inner)
+        columns = (margin, margin + inner*.18, margin + inner*.35)
+        header_y = top + 100*scale
+        for x, heading in zip(columns, design.detail_columns):
+            label(x, header_y, heading, 18, bold=True)
+        row_height = min(36*scale, (height - margin - header_y) / max(1, len(rows)+1))
+        for index, (day, time, title) in enumerate(rows, 1):
+            y = header_y + index*row_height
+            draw.line((margin, y-row_height*.48, width-margin, y-row_height*.48), fill="#" + style["outline"])
+            label(columns[0], y, day.isoformat(), 17)
+            label(columns[1], y, time, 17)
+            label(columns[2], y, title.replace("\n", " "), 18, limit=width-margin-columns[2])
+        return image
     months = design.groups[page]
     cols = LAYOUT[design.layout][1]
     rows = (len(months) + cols - 1) // cols
@@ -463,9 +564,10 @@ def render(design, page=0, width=1200):
         label(margin, top + 74 * scale, design.country, 22, light_ink, limit=inner)
         top += round(98 * scale)
     footer = height - margin
-    label(margin, footer, f"●  {design.holiday_title}", 18, light_ink)
-    if design.notice:
-        label(width - margin, footer, design.notice, 14, light_ink, anchor="rm", limit=inner * .68)
+    if design.legend:
+        label(margin, footer, design.legend, 18, light_ink, limit=inner)
+    if design.display_notice:
+        label(width - margin, footer - 16*scale, design.display_notice, 14, light_ink, anchor="rm", limit=inner)
     bottom = footer - round(23 * scale)
     monthly = len(months) == 1
     card_w = (inner - (cols - 1) * gap) // cols
@@ -557,9 +659,11 @@ def render(design, page=0, width=1200):
                     r = min(step * .48, cell_w * .44)
                     draw.ellipse((cx-r, cy-r, cx+r, cy+r), fill="#F8E2E6")
                 if day:
-                    label(cx, cy, str(day), min(25 if monthly else 21, step / scale * .82),
+                    marks = "".join(symbol for symbol, _, _ in design.sky(month, day))
+                    caption = f"{day} {marks}" if marks else str(day)
+                    label(cx, cy, caption, min(25 if monthly else 21, step / scale * .82),
                           holiday_color if holiday else "62736A" if weekend else ink,
-                          anchor="mm", bold=bool(holiday))
+                          anchor="mm", bold=bool(holiday), limit=cell_w*.95)
                 if monthly and holiday:
                     display = holiday.split(" ")
                     first_line = " ".join(display[:3])

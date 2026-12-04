@@ -63,10 +63,10 @@ def request(path, data):
                     saved=CONFIG.read_text(encoding="utf-8"))
     design = create_design(payload, code)
     if path == "/preview":
-        page = min(len(design.groups) - 1, max(0, int(payload.get("page", 0))))
+        page = min(design.page_count - 1, max(0, int(payload.get("page", 0))))
         image = image_stream(render(design, page, 950))
         return dict(image=base64.b64encode(image.read()).decode("ascii"),
-                    count=len(design.groups), dates=len(design.dates), notice=design.notice, page=page)
+                    count=design.page_count, dates=design.marked_date_count, notice=design.display_notice, page=page)
     if path == "/export":
         kind = payload["kind"]
         target = BytesIO()
