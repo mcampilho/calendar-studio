@@ -43,10 +43,10 @@ def pdf(design, path):
         inner = w - 2*margin
         columns = (margin, margin + inner*.18, margin + inner*.35)
         muted_ink = design.style["ink"]
-        for rows in design.detail_pages:
+        for section_title, rows in design.detail_pages:
             document.setFillColor(HexColor("#" + muted_ink))
             document.setFont(name, 23)
-            document.drawString(margin, h - 49, f"{design.detail_title} · {design.year}")
+            document.drawString(margin, h - 49, f"{section_title} · {design.year}")
             document.setFont(name, 10)
             document.drawString(margin, h - 67, design.country)
             for x, title in zip(columns, design.detail_columns):
@@ -206,9 +206,9 @@ def word(design, path):
             label(document.add_paragraph(), design.legend, 9)
         if design.display_notice:
             label(document.add_paragraph(), design.display_notice, 8)
-    for rows in design.detail_pages:
+    for section_title, rows in design.detail_pages:
         document.add_page_break()
-        document.add_heading(f"{design.detail_title} · {design.year}", level=1)
+        document.add_heading(f"{section_title} · {design.year}", level=1)
         table = document.add_table(rows=1, cols=3)
         table.style = "Light Shading"
         for cell, heading in zip(table.rows[0].cells, design.detail_columns):
@@ -323,8 +323,8 @@ def excel(design, path):
         sheet.merge_cells(start_row=footer, start_column=1, end_row=footer, end_column=last_col)
         cell(sheet, footer, 1, " · ".join(filter(None, (design.legend, design.display_notice))), color=settings["title"])
         sheet.print_area = f"A1:{get_column_letter(last_col)}{footer}"
-    if design.detail_pages:
-        sheet = book.create_sheet(design.detail_title)
+    for section_title, rows in design.detail_sections:
+        sheet = book.create_sheet(section_title)
         sheet.column_dimensions["A"].width = 16
         sheet.column_dimensions["B"].width = 15
         sheet.column_dimensions["C"].width = 59
@@ -334,7 +334,7 @@ def excel(design, path):
         sheet.page_setup.fitToHeight = 0
         for col, value in enumerate(design.detail_columns, 1):
             cell(sheet, 1, col, value, bold=True)
-        for row, (day, time, title) in enumerate((r for page in design.detail_pages for r in page), 2):
+        for row, (day, time, title) in enumerate(rows, 2):
             cell(sheet, row, 1, day).number_format = "yyyy-mm-dd"
             cell(sheet, row, 2, time)
             cell(sheet, row, 3, title).alignment = Alignment(wrap_text=True, vertical="center")

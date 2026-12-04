@@ -116,7 +116,8 @@ def create_design(payload, language):
                   layout, name, paper, bool(payload.get("landscape")), str(payload.get("title", ""))[:100],
                   cover, photos, dates, translate(language, notice), selection, focus,
                   show_holidays=show_holidays, show_moon=bool(payload.get("showMoon")),
-                  show_seasons=bool(payload.get("showSeasons")), show_details=bool(payload.get("showDetails", True)))
+                  show_seasons=bool(payload.get("showSeasons")), show_details=bool(payload.get("showDetails", True)),
+                  group_details=payload.get("detailsFormat") == "category")
 
 
 class CalendarServer(HTTPServer):

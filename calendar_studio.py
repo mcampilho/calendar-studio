@@ -119,17 +119,27 @@ class Studio:
             row, column = divmod(index, 2)
             ttk.Checkbutton(controls, text=self.t(text), variable=value, command=self.schedule).grid(
                 row=16+row, column=column, sticky="w", pady=2)
+        details_bar = ttk.Frame(controls)
+        details_bar.grid(row=18, columnspan=2, sticky="ew", pady=(3, 0))
+        ttk.Label(details_bar, text=self.t("Formato da lista de eventos")).pack(anchor="w")
+        detail_formats = [self.t("Lista cronológica"), self.t("Listas por categoria")]
+        self.details_format = ttk.Combobox(details_bar, state="readonly", values=detail_formats, width=20)
+        self.details_format.current(0)
+        self.details_format.pack(fill="x")
+        self.details_format.bind("<<ComboboxSelected>>", self.schedule)
+        self.show_details.trace_add("write", lambda *_: self.details_format.configure(
+            state="readonly" if self.show_details.get() else "disabled"))
         ttk.Checkbutton(controls, text=self.t("Incluir dias de substituição"), variable=self.observed,
-                        command=self.schedule).grid(row=18, columnspan=2, sticky="w", pady=(3, 7))
-        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=19, column=0, sticky="ew")
-        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=19, column=1, sticky="ew")
-        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=20, column=0, sticky="ew", pady=(5, 0))
-        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=20, column=1, sticky="ew", pady=(5, 0))
+                        command=self.schedule).grid(row=19, columnspan=2, sticky="w", pady=(3, 7))
+        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=20, column=0, sticky="ew")
+        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=20, column=1, sticky="ew")
+        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=21, column=0, sticky="ew", pady=(5, 0))
+        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=21, column=1, sticky="ew", pady=(5, 0))
         self.imports = ttk.Label(controls, text="", wraplength=286, font=("Segoe UI", 9))
-        self.imports.grid(row=21, columnspan=2, sticky="w", pady=(4, 3))
+        self.imports.grid(row=22, columnspan=2, sticky="w", pady=(4, 3))
 
         export_bar = ttk.Frame(controls)
-        export_bar.grid(row=22, columnspan=2, sticky="ew", pady=(3, 0))
+        export_bar.grid(row=23, columnspan=2, sticky="ew", pady=(3, 0))
         export_bar.columnconfigure(1, weight=1)
         ttk.Label(export_bar, text=self.t("Tipo de ficheiro")).grid(row=0, column=0, sticky="w", pady=(0, 3))
         self.kind = tk.StringVar(value="PDF")
@@ -268,7 +278,8 @@ class Studio:
                       self.paper.get(), self.orientation.get() == self.t("Horizontal"), self.title.get().strip(),
                       self.cover, self.photos.copy(), dates, self.t(notice), self.override, self.focus.copy(),
                       show_holidays=show_holidays, show_moon=self.show_moon.get(),
-                      show_seasons=self.show_seasons.get(), show_details=self.show_details.get())
+                      show_seasons=self.show_seasons.get(), show_details=self.show_details.get(),
+                      group_details=self.details_format.current() == 1)
 
     def schedule(self, *_):
         if self.pending is not None:
