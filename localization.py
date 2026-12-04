@@ -22,6 +22,23 @@ Repor foco|Reset focus|Restablecer foco|Réinitialiser le point focal|Fokus zur�
 Sem imagem para ajustar.|No image to adjust.|No hay imagen para ajustar.|Aucune image à ajuster.|Kein Bild zum Anpassen.|Nessuna immagine da regolare.
 Modo claro|Light mode|Modo claro|Mode clair|Heller Modus|Modalità chiara
 Modo escuro|Dark mode|Modo oscuro|Mode sombre|Dunkler Modus|Modalità scura
+Mostrar feriados|Show holidays|Mostrar festivos|Afficher les jours fériés|Feiertage anzeigen|Mostra festività
+Fases da Lua|Moon phases|Fases de la Luna|Phases de la Lune|Mondphasen|Fasi lunari
+Início das estações|Start of seasons|Inicio de las estaciones|Début des saisons|Jahreszeitenbeginn|Inizio delle stagioni
+Página de detalhes|Details page|Página de detalles|Page récapitulative|Detailseite|Pagina di riepilogo
+Datas e eventos|Dates and events|Fechas y eventos|Dates et événements|Termine und Ereignisse|Date ed eventi
+Evento|Event|Evento|Événement|Ereignis|Evento
+Data|Date|Fecha|Date|Datum|Data
+Hora (UTC)|Time (UTC)|Hora (UTC)|Heure (UTC)|Uhrzeit (UTC)|Ora (UTC)
+Dados astronómicos disponíveis de 1700 a 2200.|Astronomical data are available from 1700 to 2200.|Datos astronómicos disponibles de 1700 a 2200.|Données astronomiques disponibles de 1700 à 2200.|Astronomische Daten verfügbar von 1700 bis 2200.|Dati astronomici disponibili dal 1700 al 2200.
+Lua nova|New moon|Luna nueva|Nouvelle lune|Neumond|Luna nuova
+Quarto crescente|First quarter|Cuarto creciente|Premier quartier|Erstes Viertel|Primo quarto
+Lua cheia|Full moon|Luna llena|Pleine lune|Vollmond|Luna piena
+Quarto minguante|Last quarter|Cuarto menguante|Dernier quartier|Letztes Viertel|Ultimo quarto
+Equinócio de março|March equinox|Equinoccio de marzo|Équinoxe de mars|März-Tagundnachtgleiche|Equinozio di marzo
+Solstício de junho|June solstice|Solsticio de junio|Solstice de juin|Junisonnenwende|Solstizio di giugno
+Equinócio de setembro|September equinox|Equinoccio de septiembre|Équinoxe de septembre|September-Tagundnachtgleiche|Equinozio di settembre
+Solstício de dezembro|December solstice|Solsticio de diciembre|Solstice de décembre|Dezembersonnenwende|Solstizio di dicembre
 Ano|Year|Año|Année|Jahr|Anno
 Idioma|Language|Idioma|Langue|Sprache|Lingua
 País ou território|Country or territory|País o territorio|Pays ou territoire|Land oder Gebiet|Paese o territorio

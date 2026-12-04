@@ -1,7 +1,7 @@
 "use strict";
 
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-const sourceFiles = ["appearance", "art_themes", "browser_api", "calendar_model",
+const sourceFiles = ["appearance", "art_themes", "astronomy_events", "browser_api", "calendar_model",
   "exporters", "localization", "theme_store", "web_studio"].map(name => name + ".py");
 const project = "/calendar-studio";
 const loadedCollections = new Set();
@@ -22,7 +22,7 @@ async function start() {
     await runtime.runPythonAsync(`
 import micropip
 await micropip.install(["Babel==2.16.0", "holidays==0.86", "reportlab==4.2.5",
-                       "python-docx==1.1.2", "openpyxl==3.1.5"])
+                       "python-docx==1.1.2", "openpyxl==3.1.5", "astronomy-engine==2.1.19"])
 `);
   })();
   const fonts = ["Sans", "Serif", "SansMono"].flatMap(face =>

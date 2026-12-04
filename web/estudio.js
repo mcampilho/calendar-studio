@@ -115,7 +115,9 @@ async function data() {
   const [cover, csv, ...photos] = await Promise.all(["cover","csv", ...months.map(m => "photo" + m)]
     .map(id => encodeFile(byId(id))));
   return {...request, cover, csv, photos: Object.fromEntries(months.map((m, i) => [m, photos[i]])),
-    page, ui: config.ui, observed: byId("observed").checked, landscape: byId("orientation").value === "1", style: draft, focus};
+    page, ui: config.ui, showHolidays: byId("showHolidays").checked,
+    showMoon: byId("showMoon").checked, showSeasons: byId("showSeasons").checked,
+    showDetails: byId("showDetails").checked, observed: byId("observed").checked, landscape: byId("orientation").value === "1", style: draft, focus};
 }
 
 async function post(path, payload) {

@@ -21,7 +21,7 @@ def build(output):
     copy2(ROOT / "LICENSE", output)
     for name in ("worker.js", "transport.js", "browser_api.py"):
         copy2(ROOT / "browser" / name, output)
-    for name in ("appearance", "art_themes", "calendar_model", "exporters",
+    for name in ("appearance", "art_themes", "astronomy_events", "calendar_model", "exporters",
                  "localization", "theme_store", "web_studio"):
         copy2(ROOT / f"{name}.py", output)
     desktop = ast.parse((ROOT / "calendar_studio.py").read_text(encoding="utf-8"))

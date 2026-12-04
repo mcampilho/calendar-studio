@@ -57,6 +57,8 @@ Use **Focal point** to pick the cover or a month and click the subject you want 
 
 ## Holidays and CSV
 
+Use the independent checkboxes to show holidays, the four principal Moon phases, the astronomical starts of seasons, and the details pages. The details list the enabled events in date order. Excel adds a worksheet for the list. Astronomical dates and times use UTC and are available from 1700 through 2200. Equinoxes and solstices are named by month so the labels apply in both hemispheres. Times are approximate and shown to the minute.
+
 Dates support the proleptic Gregorian calendar from year 1 to 9999. Automatic public holidays depend on the country, region and year covered by [python-holidays](https://holidays.readthedocs.io/). Import a UTF-8 CSV to add local holidays or override a date’s name.
 
 ```csv

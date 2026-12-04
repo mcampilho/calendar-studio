@@ -108,17 +108,28 @@ class Studio:
         self.orientation = self.field(controls, "Orientação", 12, 1, [self.t("Vertical"), self.t("Horizontal")], self.t("Vertical"))
         self.title = self.field(controls, "Título personalizado", 14, 0, default="", span=2)
         self.observed = tk.BooleanVar(value=True)
+        self.show_holidays = tk.BooleanVar(value=True)
+        self.show_moon = tk.BooleanVar(value=False)
+        self.show_seasons = tk.BooleanVar(value=False)
+        self.show_details = tk.BooleanVar(value=True)
+        for index, (text, value) in enumerate((
+            ("Mostrar feriados", self.show_holidays), ("Fases da Lua", self.show_moon),
+            ("Início das estações", self.show_seasons), ("Página de detalhes", self.show_details)
+        )):
+            row, column = divmod(index, 2)
+            ttk.Checkbutton(controls, text=self.t(text), variable=value, command=self.schedule).grid(
+                row=16+row, column=column, sticky="w", pady=2)
         ttk.Checkbutton(controls, text=self.t("Incluir dias de substituição"), variable=self.observed,
-                        command=self.schedule).grid(row=16, columnspan=2, sticky="w", pady=(6, 8))
-        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=17, column=0, sticky="ew")
-        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=17, column=1, sticky="ew")
-        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=18, column=0, sticky="ew", pady=(5, 0))
-        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=18, column=1, sticky="ew", pady=(5, 0))
+                        command=self.schedule).grid(row=18, columnspan=2, sticky="w", pady=(3, 7))
+        ttk.Button(controls, text=self.t("Imagem de capa…"), command=self.choose_cover).grid(row=19, column=0, sticky="ew")
+        ttk.Button(controls, text=self.t("Imagens dos meses…"), command=self.choose_months).grid(row=19, column=1, sticky="ew")
+        ttk.Button(controls, text=self.t("Feriados CSV…"), command=self.choose_csv).grid(row=20, column=0, sticky="ew", pady=(5, 0))
+        ttk.Button(controls, text=self.t("Limpar importações"), command=self.clear).grid(row=20, column=1, sticky="ew", pady=(5, 0))
         self.imports = ttk.Label(controls, text="", wraplength=286, font=("Segoe UI", 9))
-        self.imports.grid(row=19, columnspan=2, sticky="w", pady=(4, 3))
+        self.imports.grid(row=21, columnspan=2, sticky="w", pady=(4, 3))
 
         export_bar = ttk.Frame(controls)
-        export_bar.grid(row=20, columnspan=2, sticky="ew", pady=(3, 0))
+        export_bar.grid(row=22, columnspan=2, sticky="ew", pady=(3, 0))
         export_bar.columnconfigure(1, weight=1)
         ttk.Label(export_bar, text=self.t("Tipo de ficheiro")).grid(row=0, column=0, sticky="w", pady=(0, 3))
         self.kind = tk.StringVar(value="PDF")
@@ -249,12 +260,15 @@ class Studio:
             raise ValueError(self.t("Introduza um ano entre 1 e 9999.")) from exc
         country = self.country.get()
         region = self.region.get()
+        show_holidays = self.show_holidays.get()
         dates, notice = read_holidays(year, self.catalog[country], self.region_codes.get(region, ""), self.lang.get(),
-                                      self.observed.get(), self.csv)
+                                      self.observed.get(), self.csv) if show_holidays else ({}, "")
         return Design(year, country + (f" · {region}" if region else ""), self.lang.get(),
                       6 if self.first.get() == self.t("Domingo") else 0, self.layout_labels[self.layout.get()], self.theme_keys[self.theme.get()],
                       self.paper.get(), self.orientation.get() == self.t("Horizontal"), self.title.get().strip(),
-                      self.cover, self.photos.copy(), dates, self.t(notice), self.override, self.focus.copy())
+                      self.cover, self.photos.copy(), dates, self.t(notice), self.override, self.focus.copy(),
+                      show_holidays=show_holidays, show_moon=self.show_moon.get(),
+                      show_seasons=self.show_seasons.get(), show_details=self.show_details.get())
 
     def schedule(self, *_):
         if self.pending is not None:
@@ -266,17 +280,17 @@ class Studio:
         self.canvas.delete("all")
         try:
             design = self.design()
-            self.page = min(self.page, len(design.groups) - 1)
+            self.page = min(self.page, design.page_count - 1)
             cw, ch = self.canvas.winfo_width(), self.canvas.winfo_height()
             w, h = design.dimensions
             width = max(120, min(cw - 30, round((ch - 26) * w / h)))
             preview = render(design, self.page, width)
             self.preview_image = ImageTk.PhotoImage(preview)
             self.canvas.create_image(cw / 2, ch / 2, image=self.preview_image)
-            self.counter.configure(text=f"{self.page + 1} / {len(design.groups)}")
+            self.counter.configure(text=f"{self.page + 1} / {design.page_count}")
             self.previous.configure(state="normal" if self.page else "disabled")
-            self.next.configure(state="normal" if self.page + 1 < len(design.groups) else "disabled")
-            self.status.configure(text=design.notice or f"{self.t('Datas assinaladas no ano')} · {len(design.dates)}")
+            self.next.configure(state="normal" if self.page + 1 < design.page_count else "disabled")
+            self.status.configure(text=design.display_notice or f"{self.t('Datas assinaladas no ano')} · {design.marked_date_count}")
         except Exception as exc:
             self.status.configure(text=str(exc))
 
@@ -390,7 +404,7 @@ class Studio:
                 imported_focus = {slot: point for slot, point in current.focus.items()
                                   if (current.cover if slot == 0 else current.photos.get(slot))}
                 design = replace(current, override=values, artwork_draft=images, focus=imported_focus)
-                count = len(design.groups)
+                count = design.page_count
                 current_page = min(max(0, current_page), count - 1)
                 image = render(design, current_page, 365)
                 image.thumbnail((365, 430))

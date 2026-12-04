@@ -94,9 +94,12 @@ def create_design(payload, language):
     lang, layout, paper = (payload[key] for key in ("lang", "layout", "paper"))
     if lang not in LANG or layout not in LAYOUT or paper not in PAPER:
         raise ValueError("Invalid language, layout or paper")
-    csv_data = upload(payload.get("csv"))
-    csv_path = StringIO(csv_data.decode("utf-8-sig")) if csv_data else ""
-    dates, notice = read_holidays(year, country, region, lang, bool(payload.get("observed")), csv_path)
+    show_holidays = bool(payload.get("showHolidays", True))
+    dates, notice = {}, ""
+    if show_holidays:
+        csv_data = upload(payload.get("csv"))
+        csv_path = StringIO(csv_data.decode("utf-8-sig")) if csv_data else ""
+        dates, notice = read_holidays(year, country, region, lang, bool(payload.get("observed")), csv_path)
     photos = {month: upload(data)
               for month in range(1, 13) if (data := payload.get("photos", {}).get(str(month)))}
     cover = upload(payload.get("cover"))
@@ -111,7 +114,9 @@ def create_design(payload, language):
     label = catalog[country] + (f" · {region_name}" if region_name else "")
     return Design(year, label, lang, 6 if payload.get("first") == "6" else 0,
                   layout, name, paper, bool(payload.get("landscape")), str(payload.get("title", ""))[:100],
-                  cover, photos, dates, translate(language, notice), selection, focus)
+                  cover, photos, dates, translate(language, notice), selection, focus,
+                  show_holidays=show_holidays, show_moon=bool(payload.get("showMoon")),
+                  show_seasons=bool(payload.get("showSeasons")), show_details=bool(payload.get("showDetails", True)))
 
 
 class CalendarServer(HTTPServer):
@@ -225,10 +230,10 @@ class Handler(BaseHTTPRequestHandler):
                 draft = payload.get("themeDraft")
                 if draft is not None:
                     design = preview_theme(design, draft)
-                page = min(len(design.groups) - 1, max(0, int(payload.get("page", 0))))
+                page = min(design.page_count - 1, max(0, int(payload.get("page", 0))))
                 width = 480 if draft is not None else 950
                 self.json(dict(image=base64.b64encode(image_stream(render(design, page, width)).read()).decode(),
-                               count=len(design.groups), dates=len(design.dates), notice=design.notice, page=page))
+                               count=design.page_count, dates=design.marked_date_count, notice=design.display_notice, page=page))
             else:
                 kind = payload["kind"]
                 suffix, writer = EXPORTERS[kind]

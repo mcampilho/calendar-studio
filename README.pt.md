@@ -57,6 +57,8 @@ Nas versões desktop e web local, abra **Editar tema → Imagens dos meses** par
 
 ## Feriados e CSV
 
+Use as opções independentes para mostrar os feriados, as quatro fases principais da Lua, o início astronómico das estações e as páginas de detalhes. A lista reúne os eventos ativos por data e fica numa folha adicional no Excel. Os dados astronómicos usam UTC e estão disponíveis de 1700 a 2200. Os equinócios e solstícios são identificados pelo mês, com nomes válidos nos dois hemisférios. As horas são aproximadas e apresentadas ao minuto.
+
 O calendário gregoriano proléptico aceita anos de 1 a 9999. A cobertura automática dos feriados depende do país, região e ano na biblioteca [python-holidays](https://holidays.readthedocs.io/). Importe um CSV em UTF-8 para acrescentar feriados locais ou substituir o nome de uma data.
 
 ```csv
