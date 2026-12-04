@@ -86,7 +86,7 @@ class Studio:
         controls.columnconfigure(0, weight=2, minsize=192)
         controls.columnconfigure(1, weight=1)
         ttk.Label(controls, text=self.t("Estúdio de Calendários"), font=("Georgia", 17)).grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 13))
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
         self.year = self.field(controls, "Ano", 1, 0, default=str(min(date.today().year + 1, 9999)))
         self.lang = self.field(controls, "Idioma", 1, 1, LANG, LANGUAGE_CODES[self.language])
         portugal = next(label for label, code in self.catalog.items() if code == "PT")
@@ -121,11 +121,11 @@ class Studio:
                 row=16+row, column=column, sticky="w", pady=2)
         details_bar = ttk.Frame(controls)
         details_bar.grid(row=18, columnspan=2, sticky="ew", pady=(3, 0))
-        ttk.Label(details_bar, text=self.t("Formato da lista de eventos")).pack(anchor="w")
+        ttk.Label(details_bar, text=self.t("Formato da lista de eventos")).pack(side="left", padx=(0, 6))
         detail_formats = [self.t("Lista cronológica"), self.t("Listas por categoria")]
         self.details_format = ttk.Combobox(details_bar, state="readonly", values=detail_formats, width=20)
         self.details_format.current(0)
-        self.details_format.pack(fill="x")
+        self.details_format.pack(side="left", fill="x", expand=True)
         self.details_format.bind("<<ComboboxSelected>>", self.schedule)
         self.show_details.trace_add("write", lambda *_: self.details_format.configure(
             state="readonly" if self.show_details.get() else "disabled"))
@@ -243,14 +243,14 @@ class Studio:
 
     def field(self, parent, label, row, col, choices=None, default="", span=1):
         ttk.Label(parent, text=self.t(label)).grid(row=row, column=col, columnspan=span,
-                                         sticky="w", padx=3, pady=(5, 1))
+                                         sticky="w", padx=3, pady=(3, 1))
         variable = tk.StringVar(value=default)
         if choices is None:
             box = ttk.Entry(parent, textvariable=variable, width=16)
         else:
             box = ttk.Combobox(parent, textvariable=variable, values=list(choices),
                                state="readonly", width=15)
-        box.grid(row=row + 1, column=col, columnspan=span, sticky="ew", padx=3, ipady=2)
+        box.grid(row=row + 1, column=col, columnspan=span, sticky="ew", padx=3, ipady=1)
         variable.trace_add("write", self.schedule)
         self.last_box = box
         return variable
