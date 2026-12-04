@@ -41,6 +41,21 @@ A aparência predefinida é `system`. A edição de ambiente de trabalho lê a p
 
 O iniciador de browser também aceita `--port 8766` e `--no-browser`.
 
+## Exportar pela linha de comandos
+
+Indique `--output` para gerar o calendário sem abrir a interface. O formato é deduzido de `.pdf`, `.docx` ou `.xlsx`. Também pode indicar `--format pdf`, `--format word` ou `--format excel`. Use `--force` se pretender substituir um ficheiro existente.
+
+```powershell
+python calendar_studio.py --year 2027 --country PT --region Lisboa --calendar-language pt --layout annual-3 --theme woodland --moon --seasons --details-format category --output calendario.pdf
+.\Calendar-Studio-Windows-x64.exe --year 2027 --layout monthly --no-holidays --output calendario.xlsx
+```
+
+Use `--help` para ver os parâmetros e `--list layouts`, `--list themes`, `--list presets` ou `--country PT --list regions` para consultar os valores. O idioma do calendário é independente de `--ui-language`.
+
+Pode escolher papel, orientação, primeiro dia da semana, título e composição. Controle os feriados, dias de substituição, fases da Lua, estações e páginas de detalhes com cada opção e a sua forma negativa, como `--no-details`. Importe ficheiros com `--cover "capa.jpg"`, `--photo "1=janeiro.jpg"` e `--holidays-csv feriados.csv`. Use `--focus 1=0.25,0.40` para um mês ou `--focus cover=0.5,0.4` para a capa. Para afinar o estilo, use `--font`, `--shape`, `--color background=FFF5ED`, `--month-color 1=FFDFAA` ou `--style ficheiro.json`.
+
+O mesmo executável abre a interface ao ser iniciado sem opções de exportação. Execute-o num terminal para ver as mensagens e o código de saída.
+
 ## Temas e modelos
 
 Combine 33 temas com nove modelos, incluindo cartazes anuais, agendas mensais, tiras ilustradas e etiquetas para recortar. Trinta temas incluem ilustrações mensais originais. O [catálogo de arte sazonal](ART-COLLECTIONS.pt.md) lista as 23 novas coleções e a referência de cada mês. Pode importar uma capa e imagens individuais para os meses.

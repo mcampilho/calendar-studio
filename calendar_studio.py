@@ -11,6 +11,7 @@ from tkinter import colorchooser, filedialog, messagebox, ttk
 from PIL import Image, ImageOps, ImageTk
 
 from appearance import APPEARANCES, system_appearance
+from desktop_cli import add_options, export_command
 from exporters import EXPORTERS, export
 from calendar_model import Design, LANG, LAYOUT, PAPER, THEMES, countries, read_holidays, region_labels, render, theme_labels, theme_settings, default_focus, FocusedPhoto, collection_artwork, photo
 from localization import LANGUAGE_CODES, translate, ui_code
@@ -853,7 +854,16 @@ def main():
                         help="pt, en, es, fr, de, it (default: system language)")
     parser.add_argument("--appearance", "--modo-interface", choices=APPEARANCES, default="system",
                         help="system, light or dark (default: system)")
+    cli_options = add_options(parser)
     args = parser.parse_args()
+    defaults = parser.parse_args([])
+    if args.output or args.list:
+        if args.demo or (args.output and args.list):
+            parser.error("Choose only one of --output, --list or --demo")
+        export_command(parser, args, PRESETS)
+        return
+    if any(getattr(args, option) != getattr(defaults, option) for option in cli_options):
+        parser.error("Use --output FILE to export from the command line")
     if args.demo:
         args.demo.mkdir(parents=True, exist_ok=True)
         dates, notice = read_holidays(2027, "PT", "", "Português", True, "")

@@ -18,7 +18,7 @@ def main():
         parser.error("Build this executable on 64-bit Windows with x64 Python.")
     work = ROOT / ".build" / "windows"
     run([
-        "--noconfirm", "--onedir", "--windowed", "--noupx",
+        "--noconfirm", "--onedir", "--console", "--hide-console", "hide-early", "--noupx",
         "--name", "Calendar-Studio-Windows-x64",
         "--distpath", str(args.dist.resolve()),
         "--workpath", str(work / "work"),

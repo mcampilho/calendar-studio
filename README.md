@@ -41,6 +41,21 @@ The default appearance is `system`. The desktop edition reads the Windows app se
 
 The browser launcher also accepts `--port 8766` and `--no-browser`.
 
+## Command-line export
+
+Pass `--output` to generate a calendar without opening the interface. The format is inferred from `.pdf`, `.docx`, or `.xlsx`. You can also pass `--format pdf`, `--format word`, or `--format excel`. Use `--force` to replace an existing file.
+
+```powershell
+python calendar_studio.py --year 2027 --country PT --region Lisboa --calendar-language en --layout annual-3 --theme woodland --moon --seasons --details-format category --output calendar.pdf
+.\Calendar-Studio-Windows-x64.exe --year 2027 --layout monthly --no-holidays --output calendar.xlsx
+```
+
+Use `--help` for the full options and `--list layouts`, `--list themes`, `--list presets`, or `--country PT --list regions` to discover values. The calendar language is independent of `--ui-language`.
+
+Set the paper, orientation, first weekday, title and preset. Toggle holidays, substitute holidays, Moon phases, seasonal events and details with their positive or negative switches, such as `--no-details`. Import files using `--cover "cover.jpg"`, `--photo "1=january.jpg"` and `--holidays-csv holidays.csv`. Set focal points with `--focus 1=0.25,0.40` for a month or `--focus cover=0.5,0.4` for the cover. Adjust the style using `--font`, `--shape`, `--color background=FFF5ED`, `--month-color 1=FFDFAA`, or `--style file.json`.
+
+The same executable opens the desktop interface when started without export options. Run it from a terminal to see messages and the exit code.
+
 ## Themes and layouts
 
 Combine one of the 33 themes with one of nine layouts, including annual posters, monthly planners, illustrated strips and cut-out tags. Thirty themes include original monthly illustrations. The [seasonal art catalogue](ART-COLLECTIONS.md) lists the 23 new collections and the scene for each month. You can import a cover and individual month images.
