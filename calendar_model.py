@@ -490,6 +490,21 @@ def paste_shaped_photo(image, path, shape, points, cap_bottom, stroke):
     image.paste(photo(path, width, height, subject_height=.62), (x0, y0), mask)
 
 
+def draw_event_marker(draw, x, y, radius, symbol, color):
+    bounds = (x - radius, y - radius, x + radius, y + radius)
+    if symbol == "■":
+        draw.rectangle(bounds, fill=color)
+    elif symbol == "◆":
+        draw.polygon(((x, y-radius), (x+radius, y), (x, y+radius), (x-radius, y)), fill=color)
+    elif symbol == "●":
+        draw.ellipse(bounds, fill=color)
+    else:
+        draw.ellipse(bounds, outline=color)
+        if symbol in ("◐", "◑"):
+            angle = 90 if symbol == "◐" else 270
+            draw.pieslice(bounds, angle, angle + 180, fill=color)
+
+
 def render(design, page=0, width=1200):
     mm_w, mm_h = design.dimensions
     height = round(width * mm_h / mm_w)
@@ -564,8 +579,28 @@ def render(design, page=0, width=1200):
         label(margin, top + 74 * scale, design.country, 22, light_ink, limit=inner)
         top += round(98 * scale)
     footer = height - margin
-    if design.legend:
-        label(margin, footer, design.legend, 18, light_ink, limit=inner)
+    legend = []
+    if design.show_holidays:
+        legend.append(("■", design.holiday_title))
+    if design.show_moon:
+        legend.append(("●◐○◑", design.calendar_text("Fases da Lua")))
+    if design.show_seasons:
+        legend.append(("◆", design.calendar_text("Início das estações")))
+    if legend:
+        legend_size = max(6, round(18*scale))
+        for size in range(legend_size, 5, -1):
+            face = font(size, family=style["font"])
+            widths = [draw.textlength(text, font=face) + (len(symbols)+2)*size for symbols, text in legend]
+            if sum(widths) <= inner:
+                break
+        legend_x = margin
+        for (symbols, text), length in zip(legend, widths):
+            for i, symbol in enumerate(symbols):
+                draw_event_marker(draw, legend_x + (i+.5)*size, footer, max(.65, size*.24),
+                                  symbol, "#" + light_ink)
+            draw.text((legend_x + (len(symbols)+.3)*size, footer), text, font=face,
+                      fill="#" + light_ink, anchor="lm")
+            legend_x += length
     if design.display_notice:
         label(width - margin, footer - 16*scale, design.display_notice, 14, light_ink, anchor="rm", limit=inner)
     bottom = footer - round(23 * scale)
@@ -645,7 +680,7 @@ def render(design, page=0, width=1200):
             weekend = (design.first + col) % 7 >= 5
             cx = grid_x + cell_w * (col + .5)
             label(cx, grid + step / 2, weekday, min(18, step / scale * .73),
-                  "62736A" if weekend else ink, anchor="mm", bold=True, limit=cell_w)
+                  "62736A" if weekend else ink, anchor="mm", bold=True, limit=cell_w*.83)
             for week, days in enumerate(weeks):
                 day = days[col]
                 cy = grid + step * (week + 1.5)
@@ -659,11 +694,16 @@ def render(design, page=0, width=1200):
                     r = min(step * .48, cell_w * .44)
                     draw.ellipse((cx-r, cy-r, cx+r, cy+r), fill="#F8E2E6")
                 if day:
-                    marks = "".join(symbol for symbol, _, _ in design.sky(month, day))
-                    caption = f"{day} {marks}" if marks else str(day)
-                    label(cx, cy, caption, min(25 if monthly else 21, step / scale * .82),
-                          holiday_color if holiday else "62736A" if weekend else ink,
-                          anchor="mm", bold=bool(holiday), limit=cell_w*.95)
+                    events = design.sky(month, day)
+                    number_color = holiday_color if holiday else "62736A" if weekend else ink
+                    label(cx, cy, str(day), min(25 if monthly else 21, step / scale * .82),
+                          number_color, anchor="mm", bold=bool(holiday), limit=cell_w*.95)
+                    if events:
+                        radius = max(.65, min(cell_w * .075, step * (.09 if monthly else .078)))
+                        marker_y = cy + step * (.03 if monthly else .36)
+                        for symbol, _, _ in events:
+                            marker_x = cx + cell_w * (.30 if symbol == "◆" else -.30)
+                            draw_event_marker(draw, marker_x, marker_y, radius, symbol, "#" + number_color)
                 if monthly and holiday:
                     display = holiday.split(" ")
                     first_line = " ".join(display[:3])
